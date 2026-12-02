@@ -39,7 +39,7 @@ GET /v1/parse?form=παιδεύεις&max=5
     }
   ],
   "meta": {
-    "engine": "1.0.0",
+    "engine": "0.1.0",
     "data": "dict-1.0.0",
     "ambiguous": false,
     "generatedIn": 0.6
@@ -77,7 +77,7 @@ GET /v1/lemma/παιδεύω
   "pos": "V-1",
   "gloss": {"en": "to educate, teach"},
   "rank": 412,
-  "meta": {"engine": "1.0.0", "data": "dict-1.0.0"}
+  "meta": {"engine": "0.1.0", "data": "dict-1.0.0"}
 }
 ```
 
@@ -96,7 +96,7 @@ Errors use JSON problem details:
 | Status | Condition |
 |---|---|
 | 400 | Missing or invalid `form` (empty, over 256 characters, no Greek content) |
-| 404 | Unknown lemma in `/v1/lemma/{headword}` |
+| 404 | Unknown lemma in `/v1/lemma/{headword}`, unknown path, or unsupported method under `/v1` |
 | 429 | Soft rate limit exceeded (see below) |
 | 500 | Unexpected internal error |
 
@@ -114,7 +114,7 @@ Errors use JSON problem details:
 - `GET` responses carry `cache-control: public, max-age=86400`. A given form never changes meaning, so client and edge caching are safe and encouraged.
 - CORS: `access-control-allow-origin: *`.
 - Soft limits: about 10 requests/second/IP and 100,000 requests/day across the API. Workers are stateless across many isolates, so these limits are enforced opportunistically, not by in-memory counters alone: edge caching keeps repeat forms off the worker entirely, and a free Cloudflare rate limiting rule (WAF) can be enabled at Phase 2 if abuse appears. Exceeding limits returns `429` with a `retry-after` header and a pointer to the client bundle as the zero-cost alternative.
-- D1 headroom: each parse performs one to three indexed D1 reads. Even at the full 100,000 requests/day worker cap, that is at most ~300,000 row reads/day, far below the D1 free tier (5 million row reads/day). Quotas are checked at Phase 2 in the Cloudflare analytics dashboard.
+- D1 headroom: each parse performs at most two batched indexed D1 queries (a few rows each). Even at the full 100,000 requests/day worker cap, that is at most ~300,000 row reads/day, far below the D1 free tier (5 million row reads/day). Quotas are checked at Phase 2 in the Cloudflare analytics dashboard.
 - Heavy users are expected to self-serve: the engine is also published as a client-side bundle (MIT) that runs entirely in their own page or server, consuming zero API quota.
 
 ## Stability contract

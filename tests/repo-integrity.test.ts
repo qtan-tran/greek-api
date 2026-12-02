@@ -59,6 +59,7 @@ test('docs: sweep (no em dash, no U+FFFD, no CJK)', () => {
     'docs/ARCHITECTURE.md',
     'docs/COPYRIGHT.md',
     'docs/DECISIONS.md',
+    'docs/DEPLOY.md',
     'docs/ROADMAP.md',
   ];
   for (const rel of docFiles) {
@@ -123,6 +124,9 @@ test('repo: required files exist and are non-empty', () => {
     '.gitignore',
     'wrangler.jsonc',
     '.github/workflows/test.yml',
+    '.github/workflows/deploy.yml',
+    'migrations/0001_init.sql',
+    'public/index.html',
     'docs/DECISIONS.md',
     'docs/ROADMAP.md',
     'docs/ARCHITECTURE.md',
@@ -134,4 +138,22 @@ test('repo: required files exist and are non-empty', () => {
     const text = readUtf8(rel);
     assert.ok(text.trim().length > 0, `${rel} must not be empty`);
   }
+});
+
+test('public: the served openapi.json is a byte-identical copy', () => {
+  assert.equal(readUtf8('public/openapi.json'), readUtf8('openapi.json'),
+    'public/openapi.json must stay in sync with the root specification');
+  const page = readUtf8('public/index.html');
+  assert.ok(page.includes('/v1/parse'), 'the docs page must show the parse endpoint');
+});
+
+test('deploy: the workflow is gated and seeds D1 from git', () => {
+  const wf = readUtf8('.github/workflows/deploy.yml');
+  assert.ok(wf.includes("vars.DEPLOY_ENABLED == 'true'"),
+    'deploys are opt-in until the owner finishes the Cloudflare setup');
+  assert.ok(wf.includes('node --test "tests/*.test.ts"'), 'tests gate every deploy');
+  assert.ok(wf.includes('node src/index-gen.ts'), 'the index is rebuilt in CI');
+  assert.ok(wf.includes('migrations/0001_init.sql'), 'schema applied before the seed');
+  assert.ok(wf.includes('dist/forms-seed.sql'), 'D1 is reseeded from the generated artifact');
+  assert.ok(wf.includes('wrangler@4 deploy'), 'the worker deploys with wrangler');
 });

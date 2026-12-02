@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>greek-api</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: Georgia, 'Times New Roman', serif; margin: 0 auto; max-width: 46rem;
+    padding: 2rem 1.25rem 4rem; line-height: 1.55; }
+  h1 { font-size: 1.9rem; margin-bottom: 0.25rem; }
+  .tagline { color: #666; margin-top: 0; }
+  code, pre { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size: 0.9rem; }
+  pre { background: rgba(127,127,127,.12); padding: .8rem 1rem; border-radius: .4rem; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid rgba(127,127,127,.4); padding: .35rem .6rem; text-align: left; font-size: .92rem; }
+  form { display: flex; gap: .5rem; margin: .5rem 0 1rem; }
+  input[type=text] { flex: 1; padding: .45rem .6rem; font-size: 1.05rem; font-family: inherit; }
+  button { padding: .45rem 1.1rem; font-size: 1rem; cursor: pointer; }
+  #out { white-space: pre-wrap; word-break: break-all; }
+  a { color: inherit; }
+</style>
+</head>
+<body>
+<h1>greek-api</h1>
+<p class="tagline">Ancient Greek morphology as a free JSON API. No key, no account, no cost.
+The engine is also published as a client-side bundle (MIT) for zero-quota use.</p>
+
+<form id="f" action="javascript:void(0)">
+  <input type="text" id="form" value="παιδεύεις" aria-label="Greek form" autofocus>
+  <button type="submit">Parse</button>
+</form>
+<pre id="out">Try a form, or see the endpoints below.</pre>
+
+<h2>Endpoints</h2>
+<table>
+  <tr><th>Endpoint</th><th>Purpose</th></tr>
+  <tr><td><code>GET /v1/parse?form=…</code></td><td>Analyze one inflected form; never guesses (empty candidates plus <code>ambiguous: true</code> when undeterminable)</td></tr>
+  <tr><td><code>GET /v1/lemma/{headword}</code></td><td>Dictionary entry: stems, POS, gloss, frequency rank</td></tr>
+  <tr><td><code>GET /v1/version</code></td><td>Engine, data and index-format versions</td></tr>
+  <tr><td><code>GET /v1/health</code></td><td>Monitoring probe</td></tr>
+</table>
+
+<h2>Example</h2>
+<pre>curl "https://greek-api.workers.dev/v1/parse?form=παιδεύεις"</pre>
+
+<h2>Documentation</h2>
+<ul>
+  <li><a href="/openapi.json">OpenAPI 3.1 specification</a></li>
+  <li><a href="https://github.com/qtan-tran/greek-api/blob/main/docs/API.md">API reference and stability contract</a></li>
+  <li><a href="https://github.com/qtan-tran/greek-api/blob/main/docs/ACCURACY.md">Known limits and quality gates</a></li>
+  <li><a href="https://github.com/qtan-tran/greek-api">Source code (MIT) and data (CC BY-SA 4.0)</a></li>
+</ul>
+
+<script>
+document.getElementById('f').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const out = document.getElementById('out');
+  const form = document.getElementById('form').value.trim();
+  if (!form) { out.textContent = 'Enter a Greek form.'; return; }
+  out.textContent = '…';
+  try {
+    const r = await fetch('/v1/parse?form=' + encodeURIComponent(form));
+    const data = await r.json();
+    out.textContent = JSON.stringify(data, null, 2);
+  } catch (e) {
+    out.textContent = 'Request failed: ' + e;
+  }
+});
+</script>
+</body>
+</html>

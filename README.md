@@ -2,7 +2,7 @@
 
 Ancient Greek morphology core: a shared, reliable morphological analysis engine for Ancient Greek, delivered as a public JSON API and a client-side JavaScript bundle.
 
-**Status: Phase 1 (core engine ported).** The 4-tier lookup engine, the v1 response builders and the full test suite (ported satzanalyse regression tests, API schema gates, golden corpus v0) are in place. The API goes live in Phase 2.
+**Status: Phase 2 (API and deploy pipeline).** The 4-tier lookup engine, the v1 response builders, the Cloudflare Worker over D1, the idempotent seed pipeline and the test suite (216 tests: ported satzanalyse regression tests, API schema gates, golden corpus v0, D1 parity sweep) are in place. The API goes live once the one-time Cloudflare setup in `docs/DEPLOY.md` is done (it is opt-in via the `DEPLOY_ENABLED` repository variable).
 
 ## Why this project exists
 
@@ -10,7 +10,7 @@ Ancient Greek morphology core: a shared, reliable morphological analysis engine 
 - **Honest analysis.** The engine returns ranked candidates and reports ambiguity. It never invents an analysis: if a form cannot be determined, candidates come back empty with an `ambiguous` flag.
 - **Free by design.** Flagship consumers run client-side from static assets (unmetered). The JSON API stays inside the Cloudflare Workers free tier. No account, no key, no cost for API callers, ever.
 
-## Planned API (Phase 2)
+## The API (Phase 2)
 
 ```text
 GET /v1/parse?form=παιδεύεις&max=5
@@ -39,7 +39,7 @@ GET /v1/parse?form=παιδεύεις&max=5
 
 Full reference: `docs/API.md` and `openapi.json`.
 
-## Using the engine today (Phase 1)
+## Using the engine locally
 
 The core is a pure TypeScript library with zero dependencies. It runs anywhere Node 22+ (or a Worker) runs:
 
@@ -52,11 +52,13 @@ const engine = new Engine(readFileSync('data/greek_core_dict.tsv', 'utf8'));
 const result = parse(engine, 'παιδεύεις');
 ```
 
-The precompute program builds the deterministic forms index for the Phase 2 D1 seed (never inside a request, see `docs/DECISIONS.md` D6):
+The precompute program builds the deterministic forms index and the D1 seed (never inside a request, see `docs/DECISIONS.md` D6):
 
 ```text
-node src/index-gen.ts   # writes dist/forms-index.json (gitignored)
+node src/index-gen.ts   # writes dist/forms-index.json + dist/forms-seed.sql (gitignored)
 ```
+
+Deploying is a one-time Cloudflare setup plus `git push`: `docs/DEPLOY.md`.
 
 ## Documentation
 

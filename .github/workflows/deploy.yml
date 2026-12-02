@@ -1,0 +1,42 @@
+# deploy.yml - gate every deploy on the full test suite, rebuild the
+# index in CI (never inside a request), reseed D1 from git, then
+# deploy the Worker. Guarded by the repository variable
+# DEPLOY_ENABLED=true so the repo is fully functional (tests, index
+# precompute) before the owner completes the one-time Cloudflare setup
+# in docs/DEPLOY.md. Free tier only: no paid Cloudflare features.
+
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Tests (the same gate as test.yml)
+        run: node --test "tests/*.test.ts"
+      - name: Precompute the forms index (CI, never per request)
+        run: node src/index-gen.ts
+      - name: Apply the D1 schema (idempotent)
+        run: npx --yes wrangler@4 d1 execute greek-api-forms --remote --file migrations/0001_init.sql
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Reseed D1 from git (idempotent)
+        run: npx --yes wrangler@4 d1 execute greek-api-forms --remote --file dist/forms-seed.sql
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Deploy the Worker
+        run: npx --yes wrangler@4 deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

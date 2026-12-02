@@ -108,3 +108,21 @@ Status: locked.
 ## D15. Engine module layout
 
 P1 port decision, 2026-12-02. `src/engine/` is a pure library (no I/O, no globals): `fold.ts` (Unicode keys), `data.ts` (editorial forms, preverbs, POS classes), `morph-data.ts` (exact morphology + ending tables with structured features), `engine.ts` (index build, tiered lookup, morphology hints), `types.ts` (shared types). `src/api.ts` builds schema-valid v1 responses; `src/index-gen.ts` is the CI precompute program that emits `dist/forms-index.json` (gitignored, derived) for the Phase 2 D1 seed. Tests import the engine directly; no build step exists at P1.
+
+## D16. The docs site is served by the Worker, not a separate Pages project
+
+P2 decision, 2026-12-02. The landing page (`public/index.html`, with a small inline parse demo) and a byte-identical copy of `openapi.json` are served from the Worker's static assets binding (unmetered). A separate Cloudflare Pages project was rejected: one project means one deploy, one quota surface, one rollback story, and the same `wrangler deploy` in CI publishes API and docs together. The `public/openapi.json` copy is locked to the root spec by a test. The client-side engine bundle (P3) will live in the same assets directory.
+
+Status: locked.
+
+## D17. D1 stores ambiguous keys as NULL rows, and the key1 tier is pre-merged
+
+P2 decision, 2026-12-02. The `forms` table keeps one row per (folded key, tier): ambiguous keys are stored with `lemma_id` NULL instead of being skipped, so the worker can distinguish "ambiguous at this tier, fall through" from "no row", exactly like the in-memory index markers. The `key1` tier merges the accent-folded (idx1) and bare-letters (idx2) indexes per key with engine lookup precedence (concrete idx1 wins; an ambiguous idx1 key falls through to the bare-letters row; only a key ambiguous in both stays NULL). Bare-letters keys shorter than two characters never enter the seed: the engine's length gate would discard them anyway. This drops the artifact format to `index-2` (18,666 form rows instead of 24,607 duplicated keys). Parity is not assumed: `tests/worker.test.ts` sweeps every lemma, folded key and stem and requires identical entry, tier, score and features between the D1-backed core and the Engine.
+
+Status: locked.
+
+## D18. Deploys are opt-in via the DEPLOY_ENABLED repository variable
+
+P2 decision, 2026-12-02. `deploy.yml` gates the whole job on `vars.DEPLOY_ENABLED == 'true'`. Until the owner creates the D1 database, fills in `database_id`, and sets the Cloudflare secrets (one-time runbook in `docs/DEPLOY.md`), a push to `main` runs tests and the index precompute only and publishes nothing. The deploy itself is always the same pipeline: full test suite, index-gen, apply `migrations/0001_init.sql`, reseed `dist/forms-seed.sql` (idempotent: DELETE then INSERT OR REPLACE), `wrangler deploy`. Rate limiting stays outside application code: edge caching plus one optional free WAF rule (D6); no in-memory counters, Workers are stateless.
+
+Status: locked.

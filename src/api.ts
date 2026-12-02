@@ -6,14 +6,31 @@
  * enforce this with a local validator (zero runtime dependencies).
  * Code: MIT License. */
 
-import { Engine } from './engine/engine.ts';
 import { normalizeForm } from './engine/fold.ts';
-import type { Features } from './engine/types.ts';
+import type { DictEntry, Features, LookupResult, MorphHint } from './engine/types.ts';
 
 export const ENGINE_VERSION = '0.1.0';
 export const DATA_VERSION = 'dict-1.0.0';
-export const INDEX_FORMAT = 'index-1';
+/* index-2: form rows carry nullable lemma ids (ambiguous keys are
+ * stored, not skipped) and the key1 tier merges the accent-folded and
+ * bare-letters indexes per key (docs/DECISIONS.md D17). */
+export const INDEX_FORMAT = 'index-2';
 export const FORM_LIMIT = 256;
+
+/* The data surface the response builders need. The in-memory Engine
+ * implements all three; the Phase 2 Worker implements them over
+ * prefetched D1 rows (src/worker). Narrow interfaces keep the Worker
+ * honest: parse can only read lookups, lemma only the dictionary. */
+export interface ParseCore {
+  lookup(token: string): LookupResult | null;
+  morph(token: string, entry: DictEntry | null): MorphHint | null;
+}
+export interface LemmaCore {
+  lemma(headword: string): DictEntry | null;
+}
+export interface StatsCore {
+  stats(): { entries: number; forms: number; stems: number };
+}
 
 const GREEK_CHAR = /[\u0370-\u03FF\u1F00-\u1FFF]/;
 
@@ -94,7 +111,7 @@ export function validateForm(form: string): string {
 /* Analyze one inflected form (GET /v1/parse). Never invents an
  * analysis: an undeterminable form returns empty candidates with
  * ambiguous=true. */
-export function parse(engine: Engine, form: string, opts?: { max?: number }): ParseResponse {
+export function parse(engine: ParseCore, form: string, opts?: { max?: number }): ParseResponse {
   const t = validateForm(form);
   const max = Math.max(1, Math.min(20, opts && opts.max ? opts.max : 5));
   const t0 = performance.now();
@@ -129,7 +146,7 @@ export function parse(engine: Engine, form: string, opts?: { max?: number }): Pa
 }
 
 /* Dictionary data for one lemma headword (GET /v1/lemma/{headword}). */
-export function lemma(engine: Engine, headword: string): LemmaResponse {
+export function lemma(engine: LemmaCore, headword: string): LemmaResponse {
   const t = String(headword ?? '').trim();
   if (!t) {
     throw new ApiError(400, 'https://greek-api/errors/bad-request',
@@ -154,7 +171,7 @@ export function version(): VersionResponse {
   return { engine: ENGINE_VERSION, data: DATA_VERSION, indexFormat: INDEX_FORMAT };
 }
 
-export function health(engine: Engine): HealthResponse {
+export function health(engine: StatsCore): HealthResponse {
   const s = engine.stats();
   return {
     status: s.entries > 0 ? 'ok' : 'degraded',
