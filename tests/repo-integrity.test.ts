@@ -12,7 +12,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TSV = join(root, 'data', 'greek_core_dict.tsv');
 
 const EXPECTED_ENTRIES = 6207;
-const STEMLESS_ALLOWLIST = ['\u1f77']; // ᾗ, indeclinable adverb: exactly one known entry
+const STEMLESS_ALLOWLIST = ['ᾗ']; // U+1F97, indeclinable adverb: exactly one known entry
 
 function readUtf8(relPath: string): string {
   return readFileSync(join(root, relPath), 'utf8');
