@@ -1,0 +1,357 @@
+/* morph-data.ts - morphology data for the greek-api engine.
+ *
+ * Two kinds of data, kept strictly apart:
+ *  - EXACT: closed-class forms analysed with certainty (conf 2):
+ *    article, εἰμί, pronouns, numerals. Keys are stored accented in
+ *    NFC; the engine folds keys and tokens with key0, so grave/acute
+ *    variants (τό / τὸ) match automatically.
+ *  - TABLES: [ending, note, features] triples per word class. Endings
+ *    are stored already folded (bk: accents dropped, ς -> σ); the
+ *    engine matches the longest first and marks every guess conf 1.
+ *    ψ/ξ spellings from sigmatic fusion (γράψα = γραφ+σα) are rebuilt
+ *    by the engine; the tables only list the σ spellings.
+ *
+ * features carry only what the ending/form itself guarantees
+ * (honesty principle): ambiguous values are omitted, never guessed.
+ * Code: MIT License. */
+
+import type { Features } from './types.ts';
+
+export interface ExactRecord { cat: string; note: string; f: Features }
+export interface EndRecord { end: string; note: string; f: Features }
+
+export const EXACT: Record<string, ExactRecord> = {
+  /* Article */
+  'ὁ': { cat: 'article', note: 'Nom. Sg. m.', f: { case: 'nominative', number: 'singular', gender: 'masculine' } },
+  'τόν': { cat: 'article', note: 'Acc. Sg. m.', f: { case: 'accusative', number: 'singular', gender: 'masculine' } },
+  'τοῦ': { cat: 'article', note: 'Gen. Sg. m./n.', f: { case: 'genitive', number: 'singular' } },
+  'τῷ': { cat: 'article', note: 'Dat. Sg. m./n.', f: { case: 'dative', number: 'singular' } },
+  'ἡ': { cat: 'article', note: 'Nom. Sg. f.', f: { case: 'nominative', number: 'singular', gender: 'feminine' } },
+  'τήν': { cat: 'article', note: 'Acc. Sg. f.', f: { case: 'accusative', number: 'singular', gender: 'feminine' } },
+  'τῆς': { cat: 'article', note: 'Gen. Sg. f.', f: { case: 'genitive', number: 'singular', gender: 'feminine' } },
+  'τῇ': { cat: 'article', note: 'Dat. Sg. f.', f: { case: 'dative', number: 'singular', gender: 'feminine' } },
+  'τό': { cat: 'article', note: 'Nom./Acc. Sg. n.', f: { number: 'singular', gender: 'neuter' } },
+  'οἱ': { cat: 'article', note: 'Nom. Pl. m.', f: { case: 'nominative', number: 'plural', gender: 'masculine' } },
+  'τούς': { cat: 'article', note: 'Acc. Pl. m.', f: { case: 'accusative', number: 'plural', gender: 'masculine' } },
+  'τοῖς': { cat: 'article', note: 'Dat. Pl. m./n.', f: { case: 'dative', number: 'plural' } },
+  'τῶν': { cat: 'article', note: 'Gen. Pl. m./f./n.', f: { case: 'genitive', number: 'plural' } },
+  'αἱ': { cat: 'article', note: 'Nom. Pl. f.', f: { case: 'nominative', number: 'plural', gender: 'feminine' } },
+  'τάς': { cat: 'article', note: 'Acc. Pl. f.', f: { case: 'accusative', number: 'plural', gender: 'feminine' } },
+  'ταῖς': { cat: 'article', note: 'Dat. Pl. f.', f: { case: 'dative', number: 'plural', gender: 'feminine' } },
+  'τά': { cat: 'article', note: 'Nom./Acc. Pl. n.', f: { number: 'plural', gender: 'neuter' } },
+  'ὦ': { cat: 'interjection', note: 'Voc. particle', f: {} },
+
+  /* εἰμί */
+  'εἰμί': { cat: 'verb', note: '1 Sg. pres. (εἰμί)', f: { person: '1', number: 'singular', tense: 'present', voice: 'active', mood: 'indicative' } },
+  'εἶ': { cat: 'verb', note: '2 Sg. pres. (εἰμί)', f: { person: '2', number: 'singular', tense: 'present', voice: 'active', mood: 'indicative' } },
+  'ἐστί': { cat: 'verb', note: '3 Sg. pres. (εἰμί)', f: { person: '3', number: 'singular', tense: 'present', voice: 'active', mood: 'indicative' } },
+  'ἐστίν': { cat: 'verb', note: '3 Sg. pres. (εἰμί)', f: { person: '3', number: 'singular', tense: 'present', voice: 'active', mood: 'indicative' } },
+  'ἐσμέν': { cat: 'verb', note: '1 Pl. pres. (εἰμί)', f: { person: '1', number: 'plural', tense: 'present', voice: 'active', mood: 'indicative' } },
+  'ἐστέ': { cat: 'verb', note: '2 Pl. pres. (εἰμί)', f: { person: '2', number: 'plural', tense: 'present', voice: 'active', mood: 'indicative' } },
+  'εἰσί': { cat: 'verb', note: '3 Pl. pres. (εἰμί)', f: { person: '3', number: 'plural', tense: 'present', voice: 'active', mood: 'indicative' } },
+  'εἰσίν': { cat: 'verb', note: '3 Pl. pres. (εἰμί)', f: { person: '3', number: 'plural', tense: 'present', voice: 'active', mood: 'indicative' } },
+  'ἦ': { cat: 'verb', note: '1/3 Sg. impf. (εἰμί)', f: { number: 'singular', tense: 'imperfect', voice: 'active', mood: 'indicative' } },
+  'ἦς': { cat: 'verb', note: '2 Sg. impf. (εἰμί)', f: { person: '2', number: 'singular', tense: 'imperfect', voice: 'active', mood: 'indicative' } },
+  'ἦν': { cat: 'verb', note: '3 Sg. impf. (εἰμί)', f: { person: '3', number: 'singular', tense: 'imperfect', voice: 'active', mood: 'indicative' } },
+  'ἦμεν': { cat: 'verb', note: '1 Pl. impf. (εἰμί)', f: { person: '1', number: 'plural', tense: 'imperfect', voice: 'active', mood: 'indicative' } },
+  'ἦτε': { cat: 'verb', note: '2 Pl. impf. (εἰμί)', f: { person: '2', number: 'plural', tense: 'imperfect', voice: 'active', mood: 'indicative' } },
+  'ἦσαν': { cat: 'verb', note: '3 Pl. impf. (εἰμί)', f: { person: '3', number: 'plural', tense: 'imperfect', voice: 'active', mood: 'indicative' } },
+  'ἔσομαι': { cat: 'verb', note: '1 Sg. fut. (εἰμί)', f: { person: '1', number: 'singular', tense: 'future', voice: 'middle', mood: 'indicative' } },
+  'ἔσῃ': { cat: 'verb', note: '2 Sg. fut. (εἰμί)', f: { person: '2', number: 'singular', tense: 'future', voice: 'middle', mood: 'indicative' } },
+  'ἔσται': { cat: 'verb', note: '3 Sg. fut. (εἰμί)', f: { person: '3', number: 'singular', tense: 'future', voice: 'middle', mood: 'indicative' } },
+  'ἐσόμεθα': { cat: 'verb', note: '1 Pl. fut. (εἰμί)', f: { person: '1', number: 'plural', tense: 'future', voice: 'middle', mood: 'indicative' } },
+  'ἔσεσθε': { cat: 'verb', note: '2 Pl. fut. (εἰμί)', f: { person: '2', number: 'plural', tense: 'future', voice: 'middle', mood: 'indicative' } },
+  'ἔσονται': { cat: 'verb', note: '3 Pl. fut. (εἰμί)', f: { person: '3', number: 'plural', tense: 'future', voice: 'middle', mood: 'indicative' } },
+  'εἶναι': { cat: 'verb', note: 'inf. pres. (εἰμί)', f: { tense: 'present', voice: 'active', mood: 'infinitive' } },
+  'ὤν': { cat: 'verb', note: 'Nom. Sg. m. part. pres. (εἰμί)', f: { case: 'nominative', number: 'singular', gender: 'masculine', tense: 'present', voice: 'active', mood: 'participle' } },
+  'οὖσα': { cat: 'verb', note: 'Nom. Sg. f. part. pres. (εἰμί)', f: { case: 'nominative', number: 'singular', gender: 'feminine', tense: 'present', voice: 'active', mood: 'participle' } },
+  'ὄν': { cat: 'verb', note: 'Nom./Acc. Sg. n. part. pres. (εἰμί)', f: { number: 'singular', gender: 'neuter', tense: 'present', voice: 'active', mood: 'participle' } },
+  'ὄντος': { cat: 'verb', note: 'Gen. Sg. m./n. part. pres. (εἰμί)', f: { case: 'genitive', number: 'singular', tense: 'present', voice: 'active', mood: 'participle' } },
+  'οὔσης': { cat: 'verb', note: 'Gen. Sg. f. part. pres. (εἰμί)', f: { case: 'genitive', number: 'singular', gender: 'feminine', tense: 'present', voice: 'active', mood: 'participle' } },
+
+  /* Personal pronouns */
+  'ἐγώ': { cat: 'pronoun', note: 'Nom. Sg. 1st person', f: { person: '1', case: 'nominative', number: 'singular' } },
+  'ἐμοῦ': { cat: 'pronoun', note: 'Gen. Sg. 1st person', f: { person: '1', case: 'genitive', number: 'singular' } },
+  'ἐμοί': { cat: 'pronoun', note: 'Dat. Sg. 1st person', f: { person: '1', case: 'dative', number: 'singular' } },
+  'ἐμέ': { cat: 'pronoun', note: 'Acc. Sg. 1st person', f: { person: '1', case: 'accusative', number: 'singular' } },
+  'με': { cat: 'pronoun', note: 'Acc. Sg. 1st person (enclitic)', f: { person: '1', case: 'accusative', number: 'singular' } },
+  'σύ': { cat: 'pronoun', note: 'Nom. Sg. 2nd person', f: { person: '2', case: 'nominative', number: 'singular' } },
+  'σοῦ': { cat: 'pronoun', note: 'Gen. Sg. 2nd person', f: { person: '2', case: 'genitive', number: 'singular' } },
+  'σοί': { cat: 'pronoun', note: 'Dat. Sg. 2nd person', f: { person: '2', case: 'dative', number: 'singular' } },
+  'σέ': { cat: 'pronoun', note: 'Acc. Sg. 2nd person', f: { person: '2', case: 'accusative', number: 'singular' } },
+  'σε': { cat: 'pronoun', note: 'Acc. Sg. 2nd person (enclitic)', f: { person: '2', case: 'accusative', number: 'singular' } },
+  'ἡμεῖς': { cat: 'pronoun', note: 'Nom. Pl. 1st person', f: { person: '1', case: 'nominative', number: 'plural' } },
+  'ἡμῶν': { cat: 'pronoun', note: 'Gen. Pl. 1st person', f: { person: '1', case: 'genitive', number: 'plural' } },
+  'ἡμῖν': { cat: 'pronoun', note: 'Dat. Pl. 1st person', f: { person: '1', case: 'dative', number: 'plural' } },
+  'ἡμᾶς': { cat: 'pronoun', note: 'Acc. Pl. 1st person', f: { person: '1', case: 'accusative', number: 'plural' } },
+  'ὑμεῖς': { cat: 'pronoun', note: 'Nom. Pl. 2nd person', f: { person: '2', case: 'nominative', number: 'plural' } },
+  'ὑμῶν': { cat: 'pronoun', note: 'Gen. Pl. 2nd person', f: { person: '2', case: 'genitive', number: 'plural' } },
+  'ὑμῖν': { cat: 'pronoun', note: 'Dat. Pl. 2nd person', f: { person: '2', case: 'dative', number: 'plural' } },
+  'ὑμᾶς': { cat: 'pronoun', note: 'Acc. Pl. 2nd person', f: { person: '2', case: 'accusative', number: 'plural' } },
+
+  /* αὐτός */
+  'αὐτός': { cat: 'pronoun', note: 'Nom. Sg. m. (αὐτός)', f: { case: 'nominative', number: 'singular', gender: 'masculine' } },
+  'αὐτοῦ': { cat: 'pronoun', note: 'Gen. Sg. m./n. (αὐτός)', f: { case: 'genitive', number: 'singular' } },
+  'αὐτῷ': { cat: 'pronoun', note: 'Dat. Sg. m./n. (αὐτός)', f: { case: 'dative', number: 'singular' } },
+  'αὐτόν': { cat: 'pronoun', note: 'Acc. Sg. m. (αὐτός)', f: { case: 'accusative', number: 'singular', gender: 'masculine' } },
+  'αὐτή': { cat: 'pronoun', note: 'Nom. Sg. f. (αὐτός)', f: { case: 'nominative', number: 'singular', gender: 'feminine' } },
+  'αὐτῆς': { cat: 'pronoun', note: 'Gen. Sg. f. (αὐτός)', f: { case: 'genitive', number: 'singular', gender: 'feminine' } },
+  'αὐτῇ': { cat: 'pronoun', note: 'Dat. Sg. f. (αὐτός)', f: { case: 'dative', number: 'singular', gender: 'feminine' } },
+  'αὐτήν': { cat: 'pronoun', note: 'Acc. Sg. f. (αὐτός)', f: { case: 'accusative', number: 'singular', gender: 'feminine' } },
+  'αὐτό': { cat: 'pronoun', note: 'Nom./Acc. Sg. n. (αὐτός)', f: { number: 'singular', gender: 'neuter' } },
+  'αὐτοί': { cat: 'pronoun', note: 'Nom. Pl. m. (αὐτός)', f: { case: 'nominative', number: 'plural', gender: 'masculine' } },
+  'αὐτῶν': { cat: 'pronoun', note: 'Gen. Pl. (αὐτός)', f: { case: 'genitive', number: 'plural' } },
+  'αὐτοῖς': { cat: 'pronoun', note: 'Dat. Pl. m./n. (αὐτός)', f: { case: 'dative', number: 'plural' } },
+  'αὐτούς': { cat: 'pronoun', note: 'Acc. Pl. m. (αὐτός)', f: { case: 'accusative', number: 'plural', gender: 'masculine' } },
+  'αὐταί': { cat: 'pronoun', note: 'Nom. Pl. f. (αὐτός)', f: { case: 'nominative', number: 'plural', gender: 'feminine' } },
+  'αὐτάς': { cat: 'pronoun', note: 'Acc. Pl. f. (αὐτός)', f: { case: 'accusative', number: 'plural', gender: 'feminine' } },
+  'αὐτά': { cat: 'pronoun', note: 'Nom./Acc. Pl. n. (αὐτός)', f: { number: 'plural', gender: 'neuter' } },
+
+  /* Relative pronoun */
+  'ὅς': { cat: 'pronoun', note: 'Nom. Sg. m. (relative)', f: { case: 'nominative', number: 'singular', gender: 'masculine' } },
+  'ἥ': { cat: 'pronoun', note: 'Nom. Sg. f. (relative)', f: { case: 'nominative', number: 'singular', gender: 'feminine' } },
+  'ὅ': { cat: 'pronoun', note: 'Nom./Acc. Sg. n. (relative)', f: { number: 'singular', gender: 'neuter' } },
+  'οὗ': { cat: 'pronoun', note: 'Gen. Sg. m./n. (relative)', f: { case: 'genitive', number: 'singular' } },
+  'ᾧ': { cat: 'pronoun', note: 'Dat. Sg. m./n. (relative)', f: { case: 'dative', number: 'singular' } },
+  'ᾗ': { cat: 'pronoun', note: 'Dat. Sg. f. / Adv. (relative)', f: { case: 'dative', number: 'singular', gender: 'feminine' } },
+  'ὅν': { cat: 'pronoun', note: 'Acc. Sg. m. (relative)', f: { case: 'accusative', number: 'singular', gender: 'masculine' } },
+  'ἥν': { cat: 'pronoun', note: 'Acc. Sg. f. (relative)', f: { case: 'accusative', number: 'singular', gender: 'feminine' } },
+  'οἵ': { cat: 'pronoun', note: 'Nom. Pl. m. (relative)', f: { case: 'nominative', number: 'plural', gender: 'masculine' } },
+  'αἵ': { cat: 'pronoun', note: 'Nom. Pl. f. (relative)', f: { case: 'nominative', number: 'plural', gender: 'feminine' } },
+  'ἅ': { cat: 'pronoun', note: 'Nom./Acc. Pl. n. (relative)', f: { number: 'plural', gender: 'neuter' } },
+  'ἅς': { cat: 'pronoun', note: 'Acc. Pl. f. (relative)', f: { case: 'accusative', number: 'plural', gender: 'feminine' } },
+  'οἷς': { cat: 'pronoun', note: 'Dat. Pl. m./n. (relative)', f: { case: 'dative', number: 'plural' } },
+
+  /* Demonstrative οὗτος */
+  'οὗτος': { cat: 'pronoun', note: 'Nom. Sg. m. (demonstrative)', f: { case: 'nominative', number: 'singular', gender: 'masculine' } },
+  'τούτου': { cat: 'pronoun', note: 'Gen. Sg. m./n. (demonstrative)', f: { case: 'genitive', number: 'singular' } },
+  'τούτῳ': { cat: 'pronoun', note: 'Dat. Sg. m./n. (demonstrative)', f: { case: 'dative', number: 'singular' } },
+  'τοῦτον': { cat: 'pronoun', note: 'Acc. Sg. m. (demonstrative)', f: { case: 'accusative', number: 'singular', gender: 'masculine' } },
+  'αὕτη': { cat: 'pronoun', note: 'Nom. Sg. f. (demonstrative)', f: { case: 'nominative', number: 'singular', gender: 'feminine' } },
+  'ταύτης': { cat: 'pronoun', note: 'Gen. Sg. f. (demonstrative)', f: { case: 'genitive', number: 'singular', gender: 'feminine' } },
+  'ταύτῃ': { cat: 'pronoun', note: 'Dat. Sg. f. (demonstrative)', f: { case: 'dative', number: 'singular', gender: 'feminine' } },
+  'ταύτην': { cat: 'pronoun', note: 'Acc. Sg. f. (demonstrative)', f: { case: 'accusative', number: 'singular', gender: 'feminine' } },
+  'τοῦτο': { cat: 'pronoun', note: 'Nom./Acc. Sg. n. (demonstrative)', f: { number: 'singular', gender: 'neuter' } },
+  'οὗτοι': { cat: 'pronoun', note: 'Nom. Pl. m. (demonstrative)', f: { case: 'nominative', number: 'plural', gender: 'masculine' } },
+  'τούτων': { cat: 'pronoun', note: 'Gen. Pl. (demonstrative)', f: { case: 'genitive', number: 'plural' } },
+  'τούτοις': { cat: 'pronoun', note: 'Dat. Pl. m./n. (demonstrative)', f: { case: 'dative', number: 'plural' } },
+  'τούτους': { cat: 'pronoun', note: 'Acc. Pl. m. (demonstrative)', f: { case: 'accusative', number: 'plural', gender: 'masculine' } },
+  'αὗται': { cat: 'pronoun', note: 'Nom. Pl. f. (demonstrative)', f: { case: 'nominative', number: 'plural', gender: 'feminine' } },
+  'ταύτας': { cat: 'pronoun', note: 'Acc. Pl. f. (demonstrative)', f: { case: 'accusative', number: 'plural', gender: 'feminine' } },
+  'ταῦτα': { cat: 'pronoun', note: 'Nom./Acc. Pl. n. (demonstrative)', f: { number: 'plural', gender: 'neuter' } },
+
+  /* Interrogative / indefinite */
+  'τίς': { cat: 'pronoun', note: 'Nom. Sg. m./f. (interrogative)', f: { case: 'nominative', number: 'singular' } },
+  'τί': { cat: 'pronoun', note: 'Nom./Acc. Sg. n. (interrogative)', f: { number: 'singular', gender: 'neuter' } },
+  'τίνος': { cat: 'pronoun', note: 'Gen. Sg. (interrogative/indefinite)', f: { case: 'genitive', number: 'singular' } },
+  'τίνι': { cat: 'pronoun', note: 'Dat. Sg. (interrogative/indefinite)', f: { case: 'dative', number: 'singular' } },
+  'τίνα': { cat: 'pronoun', note: 'Acc. Sg. m./f. (interrogative/indefinite)', f: { case: 'accusative', number: 'singular' } },
+  'τίνες': { cat: 'pronoun', note: 'Nom. Pl. (interrogative/indefinite)', f: { case: 'nominative', number: 'plural' } },
+  'τίνων': { cat: 'pronoun', note: 'Gen. Pl. (interrogative/indefinite)', f: { case: 'genitive', number: 'plural' } },
+  'τίσι': { cat: 'pronoun', note: 'Dat. Pl. (interrogative/indefinite)', f: { case: 'dative', number: 'plural' } },
+  'τίσιν': { cat: 'pronoun', note: 'Dat. Pl. (interrogative/indefinite)', f: { case: 'dative', number: 'plural' } },
+  'τίνας': { cat: 'pronoun', note: 'Acc. Pl. (interrogative/indefinite)', f: { case: 'accusative', number: 'plural' } },
+  'τις': { cat: 'pronoun', note: 'Nom. Sg. m./f. (indefinite)', f: { case: 'nominative', number: 'singular' } },
+  'τι': { cat: 'pronoun', note: 'Nom./Acc. Sg. n. (indefinite)', f: { number: 'singular', gender: 'neuter' } },
+  'τινά': { cat: 'pronoun', note: 'Acc. Sg. m./f. / Nom. Sg. f. (indefinite)', f: { number: 'singular' } },
+  'τινές': { cat: 'pronoun', note: 'Nom. Pl. (indefinite)', f: { case: 'nominative', number: 'plural' } },
+  'τινῶν': { cat: 'pronoun', note: 'Gen. Pl. (indefinite)', f: { case: 'genitive', number: 'plural' } },
+  'τισί': { cat: 'pronoun', note: 'Dat. Pl. (indefinite)', f: { case: 'dative', number: 'plural' } },
+  'τινάς': { cat: 'pronoun', note: 'Acc. Pl. (indefinite)', f: { case: 'accusative', number: 'plural' } },
+
+  /* Reflexive */
+  'ἑαυτοῦ': { cat: 'pronoun', note: 'Gen. Sg. m. (reflexive)', f: { case: 'genitive', number: 'singular', gender: 'masculine' } },
+  'ἑαυτῷ': { cat: 'pronoun', note: 'Dat. Sg. m. (reflexive)', f: { case: 'dative', number: 'singular', gender: 'masculine' } },
+  'ἑαυτόν': { cat: 'pronoun', note: 'Acc. Sg. m. (reflexive)', f: { case: 'accusative', number: 'singular', gender: 'masculine' } },
+  'ἑαυτῆς': { cat: 'pronoun', note: 'Gen. Sg. f. (reflexive)', f: { case: 'genitive', number: 'singular', gender: 'feminine' } },
+  'ἑαυτῇ': { cat: 'pronoun', note: 'Dat. Sg. f. (reflexive)', f: { case: 'dative', number: 'singular', gender: 'feminine' } },
+  'ἑαυτήν': { cat: 'pronoun', note: 'Acc. Sg. f. (reflexive)', f: { case: 'accusative', number: 'singular', gender: 'feminine' } },
+  'ἑαυτῶν': { cat: 'pronoun', note: 'Gen. Pl. (reflexive)', f: { case: 'genitive', number: 'plural' } },
+  'ἑαυτοῖς': { cat: 'pronoun', note: 'Dat. Pl. m./n. (reflexive)', f: { case: 'dative', number: 'plural' } },
+  'ἑαυτούς': { cat: 'pronoun', note: 'Acc. Pl. m. (reflexive)', f: { case: 'accusative', number: 'plural', gender: 'masculine' } },
+  'ἑαυτάς': { cat: 'pronoun', note: 'Acc. Pl. f. (reflexive)', f: { case: 'accusative', number: 'plural', gender: 'feminine' } },
+
+  /* Numerals */
+  'εἷς': { cat: 'numeral', note: 'one (Nom. Sg. m.)', f: { case: 'nominative', number: 'singular', gender: 'masculine' } },
+  'μία': { cat: 'numeral', note: 'one (Nom. Sg. f.)', f: { case: 'nominative', number: 'singular', gender: 'feminine' } },
+  'ἕν': { cat: 'numeral', note: 'one (Nom./Acc. Sg. n.)', f: { number: 'singular', gender: 'neuter' } },
+  'δύο': { cat: 'numeral', note: 'two', f: {} },
+  'δυοῖν': { cat: 'numeral', note: 'two (Gen./Dat.)', f: { number: 'dual' } },
+  'τρεῖς': { cat: 'numeral', note: 'three (Nom./Acc. m./f.)', f: { case: 'nominative', number: 'plural' } },
+  'τρία': { cat: 'numeral', note: 'three (Nom./Acc. n.)', f: { number: 'plural', gender: 'neuter' } },
+  'τέσσαρες': { cat: 'numeral', note: 'four', f: { case: 'nominative', number: 'plural' } },
+  'πέντε': { cat: 'numeral', note: 'five', f: {} },
+  'ἕξ': { cat: 'numeral', note: 'six', f: {} },
+  'ἑπτά': { cat: 'numeral', note: 'seven', f: {} },
+  'ὀκτώ': { cat: 'numeral', note: 'eight', f: {} },
+  'ἐννέα': { cat: 'numeral', note: 'nine', f: {} },
+  'δέκα': { cat: 'numeral', note: 'ten', f: {} },
+  'εἴκοσι': { cat: 'numeral', note: 'twenty', f: {} },
+  'ἑκατόν': { cat: 'numeral', note: 'hundred', f: {} },
+  'χίλιοι': { cat: 'numeral', note: 'thousand', f: { case: 'nominative', number: 'plural', gender: 'masculine' } },
+  'μυρίοι': { cat: 'numeral', note: 'ten thousand', f: { case: 'nominative', number: 'plural', gender: 'masculine' } },
+
+  /* φως family: the -ως ending guess is wrong for all three words,
+   * so they carry exact morphology instead of a conf-1 guess. */
+  'φῶς': { cat: 'noun', note: 'Nom./Acc. Sg. n. (φάος, light)', f: { number: 'singular', gender: 'neuter' } },
+  'φάος': { cat: 'noun', note: 'Nom./Acc. Sg. n. (φάος, light)', f: { number: 'singular', gender: 'neuter' } },
+  'φώς': { cat: 'noun', note: 'Nom. Sg. m. (φώς, man)', f: { case: 'nominative', number: 'singular', gender: 'masculine' } },
+
+  /* γέγονε: the -ε ending guess reads impf./aor., but this perfect
+   * 3 Sg. of γίγνομαι is certain. */
+  'γέγονε': { cat: 'verb', note: '3 Sg. perf. act. (γίγνομαι)', f: { person: '3', number: 'singular', tense: 'perfect', voice: 'active', mood: 'indicative' } }
+};
+
+/* Ending tables (conf 1). Endings stored folded (bk): σ never ς. */
+export const TABLES: Record<string, EndRecord[]> = {
+  noun12: [
+    { end: 'ασ', note: 'Acc. Pl. f. / Nom. Sg. m. (1st decl.)', f: {} },
+    { end: 'αν', note: 'Acc. Sg. f. (1st decl., e.g. σοφίαν)', f: { case: 'accusative', number: 'singular', gender: 'feminine' } },
+    { end: 'ουσ', note: 'Acc. Pl. m. (2nd decl., e.g. ἀνθρώπους)', f: { case: 'accusative', number: 'plural', gender: 'masculine' } },
+    { end: 'αισ', note: 'Dat. Pl. f. (1st decl.)', f: { case: 'dative', number: 'plural', gender: 'feminine' } },
+    { end: 'αι', note: 'Nom. Pl. f. (1st decl.)', f: { case: 'nominative', number: 'plural', gender: 'feminine' } },
+    { end: 'ησ', note: 'Gen. Sg. f. / Nom. Sg. m. (1st decl.)', f: { number: 'singular' } },
+    { end: 'οισ', note: 'Dat. Pl. m. (2nd decl.)', f: { case: 'dative', number: 'plural', gender: 'masculine' } },
+    { end: 'οι', note: 'Nom. Pl. m. (2nd decl.)', f: { case: 'nominative', number: 'plural', gender: 'masculine' } },
+    { end: 'ου', note: 'Gen. Sg. (2nd decl.)', f: { case: 'genitive', number: 'singular' } },
+    { end: 'ον', note: 'Acc. Sg. m./n. (2nd decl.)', f: { case: 'accusative', number: 'singular' } },
+    { end: 'ων', note: 'Gen. Pl. (1st/2nd decl.)', f: { case: 'genitive', number: 'plural' } },
+    { end: 'ωσ', note: 'Gen. Pl. (2nd decl.)', f: { case: 'genitive', number: 'plural' } },
+    { end: 'ω', note: 'Dat. Sg. (2nd decl.)', f: { case: 'dative', number: 'singular' } },
+    { end: 'η', note: 'Nom. Sg. f. (1st decl.)', f: { case: 'nominative', number: 'singular', gender: 'feminine' } },
+    { end: 'α', note: 'Acc. Sg. f. / Nom. Sg. f. (1st decl., alpha)', f: { number: 'singular', gender: 'feminine' } },
+    { end: 'οσ', note: 'Nom. Sg. m. (2nd decl.)', f: { case: 'nominative', number: 'singular', gender: 'masculine' } },
+    { end: 'ε', note: 'Voc. Sg. (2nd decl.)', f: { case: 'vocative', number: 'singular' } },
+    { end: 'ν', note: 'Acc. Sg. (movable ν, rare)', f: { number: 'singular' } }
+  ],
+  noun3: [
+    { end: 'ων', note: 'Gen. Sg. / Gen. Pl. (3rd decl.)', f: { case: 'genitive' } },
+    { end: 'ουσ', note: 'Gen. Sg. (3rd decl., -ους)', f: { case: 'genitive', number: 'singular' } },
+    { end: 'εισ', note: 'Nom./Acc. Pl. (3rd decl.)', f: { number: 'plural' } },
+    { end: 'ασ', note: 'Acc. Pl. (3rd decl.)', f: { case: 'accusative', number: 'plural' } },
+    { end: 'ησ', note: 'Gen. Sg. f. (3rd decl., -ης)', f: { case: 'genitive', number: 'singular', gender: 'feminine' } },
+    { end: 'ιν', note: 'Acc. Sg. f. (3rd decl., -ιν: πόλιν, χάριν)', f: { case: 'accusative', number: 'singular', gender: 'feminine' } },
+    { end: 'σι', note: 'Dat. Pl. (3rd decl.)', f: { case: 'dative', number: 'plural' } },
+    { end: 'ι', note: 'Dat. Sg. (3rd decl.)', f: { case: 'dative', number: 'singular' } },
+    { end: 'εσ', note: 'Nom. Pl. m./f. / Nom. Acc. Pl. n. (3rd decl.)', f: { number: 'plural' } },
+    { end: 'ωσ', note: 'Gen. Sg. f. (3rd decl., -εως)', f: { case: 'genitive', number: 'singular', gender: 'feminine' } },
+    { end: 'οσ', note: 'Gen. Sg. (3rd decl.)', f: { case: 'genitive', number: 'singular' } },
+    { end: 'α', note: 'Nom./Acc. Sg. n. (3rd decl., e.g. σῶμα)', f: { number: 'singular', gender: 'neuter' } },
+    { end: 'ν', note: 'Acc. Sg. (movable ν, e.g. γῆν)', f: { case: 'accusative', number: 'singular' } },
+    { end: 'αι', note: '', f: {} }
+  ],
+  verb: [
+    { end: 'ουσιν', note: '3 Pl. pres. act.', f: { person: '3', number: 'plural', tense: 'present', voice: 'active', mood: 'indicative' } },
+    { end: 'ουσι', note: '3 Pl. pres. act.', f: { person: '3', number: 'plural', tense: 'present', voice: 'active', mood: 'indicative' } },
+    { end: 'ουμεν', note: '1 Pl. pres. act.', f: { person: '1', number: 'plural', tense: 'present', voice: 'active', mood: 'indicative' } },
+    { end: 'ομεν', note: '1 Pl. pres. act. (poetic)', f: { person: '1', number: 'plural', tense: 'present', voice: 'active', mood: 'indicative' } },
+    { end: 'ετε', note: '2 Pl. pres. act.', f: { person: '2', number: 'plural', tense: 'present', voice: 'active', mood: 'indicative' } },
+    { end: 'ατε', note: '2 Pl. pres./aor. act.', f: { person: '2', number: 'plural', voice: 'active', mood: 'indicative' } },
+    { end: 'εισ', note: '2 Sg. pres. act.', f: { person: '2', number: 'singular', tense: 'present', voice: 'active', mood: 'indicative' } },
+    { end: 'ει', note: '3 Sg. pres. act.', f: { person: '3', number: 'singular', tense: 'present', voice: 'active', mood: 'indicative' } },
+    { end: 'ειν', note: 'inf. act.', f: { voice: 'active', mood: 'infinitive' } },
+    { end: 'οι', note: '3 Sg. pres. act. (contract -όω, e.g. δηλοῖ)', f: { person: '3', number: 'singular', tense: 'present', voice: 'active', mood: 'indicative' } },
+    { end: 'ναι', note: 'inf. (aor./perf.)', f: { mood: 'infinitive' } },
+    { end: 'ον', note: '3 Sg. impf. / 1 Sg. aor. act.', f: { voice: 'active', mood: 'indicative' } },
+    { end: 'εσ', note: '2 Sg. impf./aor. act.', f: { person: '2', voice: 'active', mood: 'indicative' } },
+    { end: 'ε', note: '3 Sg. impf./aor. act.', f: { person: '3', voice: 'active', mood: 'indicative' } },
+    { end: 'εν', note: '3 Sg. impf. act. (movable ν)', f: { person: '3', tense: 'imperfect', voice: 'active', mood: 'indicative' } },
+    { end: 'ω', note: '1 Sg. pres. act.', f: { person: '1', number: 'singular', tense: 'present', voice: 'active', mood: 'indicative' } },
+    { end: 'αμεν', note: '1 Pl. aor. act.', f: { person: '1', number: 'plural', tense: 'aorist', voice: 'active', mood: 'indicative' } },
+    { end: 'αν', note: '3 Pl. aor. act.', f: { person: '3', number: 'plural', tense: 'aorist', voice: 'active', mood: 'indicative' } },
+    { end: 'ασ', note: '2 Sg. aor. act.', f: { person: '2', number: 'singular', tense: 'aorist', voice: 'active', mood: 'indicative' } },
+    { end: 'α', note: '1 Sg. aor. act.', f: { person: '1', number: 'singular', tense: 'aorist', voice: 'active', mood: 'indicative' } },
+    { end: 'σ', note: '2 Sg. pres. act. (contract, e.g. τιμᾷς)', f: { person: '2', number: 'singular', tense: 'present', voice: 'active', mood: 'indicative' } }
+  ],
+  sig: [
+    { end: 'σουσιν', note: '3 Pl. fut. act.', f: { person: '3', number: 'plural', tense: 'future', voice: 'active', mood: 'indicative' } },
+    { end: 'σουσι', note: '3 Pl. fut. act.', f: { person: '3', number: 'plural', tense: 'future', voice: 'active', mood: 'indicative' } },
+    { end: 'σει', note: '3 Sg. fut. act.', f: { person: '3', number: 'singular', tense: 'future', voice: 'active', mood: 'indicative' } },
+    { end: 'σεισ', note: '2 Sg. fut. act.', f: { person: '2', number: 'singular', tense: 'future', voice: 'active', mood: 'indicative' } },
+    { end: 'σετε', note: '2 Pl. fut. act.', f: { person: '2', number: 'plural', tense: 'future', voice: 'active', mood: 'indicative' } },
+    { end: 'σομεν', note: '1 Pl. fut. act.', f: { person: '1', number: 'plural', tense: 'future', voice: 'active', mood: 'indicative' } },
+    { end: 'σειν', note: 'inf. fut. act.', f: { tense: 'future', voice: 'active', mood: 'infinitive' } },
+    { end: 'σω', note: '1 Sg. fut. act.', f: { person: '1', number: 'singular', tense: 'future', voice: 'active', mood: 'indicative' } },
+    { end: 'σαμεν', note: '1 Pl. aor. act.', f: { person: '1', number: 'plural', tense: 'aorist', voice: 'active', mood: 'indicative' } },
+    { end: 'σατε', note: '2 Pl. aor. act.', f: { person: '2', number: 'plural', tense: 'aorist', voice: 'active', mood: 'indicative' } },
+    { end: 'σασ', note: '2 Sg. aor. act.', f: { person: '2', number: 'singular', tense: 'aorist', voice: 'active', mood: 'indicative' } },
+    { end: 'σαν', note: '3 Pl. aor. act.', f: { person: '3', number: 'plural', tense: 'aorist', voice: 'active', mood: 'indicative' } },
+    { end: 'σε', note: '3 Sg. aor. act.', f: { person: '3', number: 'singular', tense: 'aorist', voice: 'active', mood: 'indicative' } },
+    { end: 'σεν', note: '3 Sg. aor. act. (movable ν)', f: { person: '3', number: 'singular', tense: 'aorist', voice: 'active', mood: 'indicative' } },
+    { end: 'σα', note: '1 Sg. aor. act.', f: { person: '1', number: 'singular', tense: 'aorist', voice: 'active', mood: 'indicative' } },
+    { end: 'σαι', note: '2 Sg. aor. mid. / inf. aor. act.', f: { tense: 'aorist' } },
+    { end: 'σατο', note: '3 Sg. aor. mid.', f: { person: '3', number: 'singular', tense: 'aorist', voice: 'middle', mood: 'indicative' } },
+    { end: 'σαντο', note: '3 Pl. aor. mid.', f: { person: '3', number: 'plural', tense: 'aorist', voice: 'middle', mood: 'indicative' } },
+    { end: 'σαμην', note: '1 Sg. aor. mid.', f: { person: '1', number: 'singular', tense: 'aorist', voice: 'middle', mood: 'indicative' } }
+  ],
+  theta: [
+    { end: 'θησεται', note: '3 Sg. fut. pass.', f: { person: '3', number: 'singular', tense: 'future', voice: 'passive', mood: 'indicative' } },
+    { end: 'θησονται', note: '3 Pl. fut. pass.', f: { person: '3', number: 'plural', tense: 'future', voice: 'passive', mood: 'indicative' } },
+    { end: 'θησεσθε', note: '2 Pl. fut. pass.', f: { person: '2', number: 'plural', tense: 'future', voice: 'passive', mood: 'indicative' } },
+    { end: 'θησομαι', note: '1 Sg. fut. pass.', f: { person: '1', number: 'singular', tense: 'future', voice: 'passive', mood: 'indicative' } },
+    { end: 'θησομεν', note: '1 Pl. fut. pass.', f: { person: '1', number: 'plural', tense: 'future', voice: 'passive', mood: 'indicative' } },
+    { end: 'θησετε', note: '2 Pl. fut. pass.', f: { person: '2', number: 'plural', tense: 'future', voice: 'passive', mood: 'indicative' } },
+    { end: 'θησαν', note: '3 Pl. aor. pass.', f: { person: '3', number: 'plural', tense: 'aorist', voice: 'passive', mood: 'indicative' } },
+    { end: 'θημεν', note: '1 Pl. aor. pass.', f: { person: '1', number: 'plural', tense: 'aorist', voice: 'passive', mood: 'indicative' } },
+    { end: 'θηναι', note: 'inf. aor. pass.', f: { tense: 'aorist', voice: 'passive', mood: 'infinitive' } },
+    { end: 'θητε', note: '2 Pl. aor. pass.', f: { person: '2', number: 'plural', tense: 'aorist', voice: 'passive', mood: 'indicative' } },
+    { end: 'θησ', note: '2 Sg. aor. pass.', f: { person: '2', number: 'singular', tense: 'aorist', voice: 'passive', mood: 'indicative' } },
+    { end: 'θην', note: '1/3 Sg. aor. pass.', f: { number: 'singular', tense: 'aorist', voice: 'passive', mood: 'indicative' } },
+    { end: 'θη', note: '3 Sg. aor. pass.', f: { person: '3', number: 'singular', tense: 'aorist', voice: 'passive', mood: 'indicative' } }
+  ],
+  verbMid: [
+    { end: 'ομενοσ', note: 'Nom. Sg. m. pres. mid./pass. part.', f: { case: 'nominative', number: 'singular', gender: 'masculine', tense: 'present', voice: 'middle/passive', mood: 'participle' } },
+    { end: 'ομαι', note: '1 Sg. pres. mid./pass.', f: { person: '1', number: 'singular', tense: 'present', voice: 'middle/passive', mood: 'indicative' } },
+    { end: 'ονται', note: '3 Pl. pres. mid./pass.', f: { person: '3', number: 'plural', tense: 'present', voice: 'middle/passive', mood: 'indicative' } },
+    { end: 'εται', note: '3 Sg. pres. mid./pass.', f: { person: '3', number: 'singular', tense: 'present', voice: 'middle/passive', mood: 'indicative' } },
+    { end: 'οντο', note: '3 Pl. impf. mid./pass.', f: { person: '3', number: 'plural', tense: 'imperfect', voice: 'middle/passive', mood: 'indicative' } },
+    { end: 'ετο', note: '3 Sg. impf. mid./pass.', f: { person: '3', number: 'singular', tense: 'imperfect', voice: 'middle/passive', mood: 'indicative' } },
+    { end: 'ομεθα', note: '1 Pl. pres. mid./pass.', f: { person: '1', number: 'plural', tense: 'present', voice: 'middle/passive', mood: 'indicative' } },
+    { end: 'ομην', note: '1 Sg. impf. mid./pass.', f: { person: '1', number: 'singular', tense: 'imperfect', voice: 'middle/passive', mood: 'indicative' } },
+    { end: 'εσθε', note: '2 Pl. pres./impf. mid./pass.', f: { person: '2', number: 'plural', voice: 'middle/passive', mood: 'indicative' } },
+    { end: 'εσθαι', note: 'inf. mid./pass.', f: { voice: 'middle/passive', mood: 'infinitive' } },
+    { end: 'σθαι', note: 'inf. mid./pass.', f: { voice: 'middle/passive', mood: 'infinitive' } },
+    { end: 'σαι', note: '2 Sg. aor./perf. mid.', f: { person: '2', number: 'singular', voice: 'middle', mood: 'indicative' } },
+    { end: 'μαι', note: '1 Sg. perf. mid./pass.', f: { person: '1', number: 'singular', tense: 'perfect', voice: 'middle/passive', mood: 'indicative' } },
+    { end: 'ται', note: '3 Sg. perf. mid./pass.', f: { person: '3', number: 'singular', tense: 'perfect', voice: 'middle/passive', mood: 'indicative' } },
+    { end: 'νται', note: '3 Pl. perf. mid./pass.', f: { person: '3', number: 'plural', tense: 'perfect', voice: 'middle/passive', mood: 'indicative' } },
+    { end: 'μεθα', note: '1 Pl. perf. mid./pass.', f: { person: '1', number: 'plural', tense: 'perfect', voice: 'middle/passive', mood: 'indicative' } },
+    { end: 'σθε', note: '2 Pl. perf. mid./pass.', f: { person: '2', number: 'plural', tense: 'perfect', voice: 'middle/passive', mood: 'indicative' } },
+    { end: 'σο', note: '2 Sg. impf./aor. mid. (poetic)', f: { person: '2', number: 'singular', voice: 'middle' } },
+    { end: 'ατο', note: '3 Sg. impf. mid./pass. (contract alpha-stem, e.g. ἐδύνατο)', f: { person: '3', number: 'singular', tense: 'imperfect', voice: 'middle/passive', mood: 'indicative' } }
+  ],
+  part: [
+    { end: 'ουσαι', note: 'Nom. Pl. f. pres. act. part.', f: { case: 'nominative', number: 'plural', gender: 'feminine', tense: 'present', voice: 'active', mood: 'participle' } },
+    { end: 'ουσησ', note: 'Gen. Sg. f. pres. act. part.', f: { case: 'genitive', number: 'singular', gender: 'feminine', tense: 'present', voice: 'active', mood: 'participle' } },
+    { end: 'ουσασ', note: 'Acc. Pl. f. pres. act. part.', f: { case: 'accusative', number: 'plural', gender: 'feminine', tense: 'present', voice: 'active', mood: 'participle' } },
+    { end: 'ουσαν', note: 'Acc. Sg. f. pres. act. part.', f: { case: 'accusative', number: 'singular', gender: 'feminine', tense: 'present', voice: 'active', mood: 'participle' } },
+    { end: 'ουσα', note: 'Nom. Sg. f. pres. act. part.', f: { case: 'nominative', number: 'singular', gender: 'feminine', tense: 'present', voice: 'active', mood: 'participle' } },
+    { end: 'οντεσ', note: 'Nom. Pl. m. pres. act. part.', f: { case: 'nominative', number: 'plural', gender: 'masculine', tense: 'present', voice: 'active', mood: 'participle' } },
+    { end: 'οντασ', note: 'Acc. Pl. m. / Gen. Sg. m. pres. act. part.', f: { gender: 'masculine', tense: 'present', voice: 'active', mood: 'participle' } },
+    { end: 'οντα', note: 'Nom./Acc. Pl. n. pres. act. part.', f: { number: 'plural', gender: 'neuter', tense: 'present', voice: 'active', mood: 'participle' } },
+    { end: 'ασα', note: 'Nom. Sg. f. aor. act. part.', f: { case: 'nominative', number: 'singular', gender: 'feminine', tense: 'aorist', voice: 'active', mood: 'participle' } },
+    { end: 'σασα', note: 'Nom. Sg. f. aor. act. part.', f: { case: 'nominative', number: 'singular', gender: 'feminine', tense: 'aorist', voice: 'active', mood: 'participle' } },
+    { end: 'ων', note: 'Nom. Sg. m. pres. act. part.', f: { case: 'nominative', number: 'singular', gender: 'masculine', tense: 'present', voice: 'active', mood: 'participle' } },
+    { end: 'ασ', note: 'Nom. Sg. m. aor. act. part.', f: { case: 'nominative', number: 'singular', gender: 'masculine', tense: 'aorist', voice: 'active', mood: 'participle' } },
+    { end: 'σασ', note: 'Nom. Sg. m. aor. act. part.', f: { case: 'nominative', number: 'singular', gender: 'masculine', tense: 'aorist', voice: 'active', mood: 'participle' } },
+    { end: 'σαν', note: 'Nom./Acc. Pl. n. aor. act. part.', f: { number: 'plural', gender: 'neuter', tense: 'aorist', voice: 'active', mood: 'participle' } },
+    { end: 'ωσ', note: 'Nom. Sg. m. perf. act. part.', f: { case: 'nominative', number: 'singular', gender: 'masculine', tense: 'perfect', voice: 'active', mood: 'participle' } },
+    { end: 'υια', note: 'Nom. Sg. f. perf. act. part.', f: { case: 'nominative', number: 'singular', gender: 'feminine', tense: 'perfect', voice: 'active', mood: 'participle' } },
+    { end: 'μενοσ', note: 'Nom. Sg. m. mid./pass. part.', f: { case: 'nominative', number: 'singular', gender: 'masculine', voice: 'middle/passive', mood: 'participle' } },
+    { end: 'μενη', note: 'Nom. Sg. f. mid./pass. part.', f: { case: 'nominative', number: 'singular', gender: 'feminine', voice: 'middle/passive', mood: 'participle' } },
+    { end: 'μενον', note: 'Nom./Acc. Sg. n. mid./pass. part.', f: { number: 'singular', gender: 'neuter', voice: 'middle/passive', mood: 'participle' } }
+  ],
+  perf: [
+    { end: 'κασιν', note: '3 Pl. perf. act.', f: { person: '3', number: 'plural', tense: 'perfect', voice: 'active', mood: 'indicative' } },
+    { end: 'κασι', note: '3 Pl. perf. act.', f: { person: '3', number: 'plural', tense: 'perfect', voice: 'active', mood: 'indicative' } },
+    { end: 'καμεν', note: '1 Pl. perf. act.', f: { person: '1', number: 'plural', tense: 'perfect', voice: 'active', mood: 'indicative' } },
+    { end: 'κατε', note: '2 Pl. perf. act.', f: { person: '2', number: 'plural', tense: 'perfect', voice: 'active', mood: 'indicative' } },
+    { end: 'κασ', note: '2 Sg. perf. act.', f: { person: '2', number: 'singular', tense: 'perfect', voice: 'active', mood: 'indicative' } },
+    { end: 'κεν', note: '3 Sg. perf. act. (or aor. sig.)', f: { person: '3', number: 'singular', voice: 'active', mood: 'indicative' } },
+    { end: 'κε', note: '3 Sg. perf. act.', f: { person: '3', number: 'singular', tense: 'perfect', voice: 'active', mood: 'indicative' } },
+    { end: 'κα', note: '1 Sg. perf. act.', f: { person: '1', number: 'singular', tense: 'perfect', voice: 'active', mood: 'indicative' } },
+    { end: 'ειν', note: 'pluperf. act.', f: { tense: 'pluperfect', voice: 'active', mood: 'indicative' } }
+  ]
+};
+
+export const TABLE_NAMES = ['noun12', 'noun3', 'verb', 'sig', 'theta', 'verbMid', 'part', 'perf'];

@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TSV = join(root, 'data', 'greek_core_dict.tsv');
 
-const EXPECTED_ENTRIES = 6207;
+const EXPECTED_ENTRIES = 6210;
 const STEMLESS_ALLOWLIST = ['ᾗ']; // U+1F97, indeclinable adverb: exactly one known entry
 
 function readUtf8(relPath: string): string {

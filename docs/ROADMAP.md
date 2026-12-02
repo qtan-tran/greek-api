@@ -1,6 +1,6 @@
 # Roadmap
 
-Current phase: **P0 complete (pushed, CI green). Next: P1 (core port).**
+Current phase: **P1 complete locally (188/188 tests). Pushed, awaiting CI confirmation; flip after green. Next: P2 (worker + D1).**
 
 ## Phases
 
@@ -14,7 +14,7 @@ Current phase: **P0 complete (pushed, CI green). Next: P1 (core port).**
 
 ## Next steps
 
-1. P1: port the 4-tier engine from satzanalyse Part 2 (`src/engine`), build `index-gen`, port the test suite (186+ tests), golden corpus v0 (John 1:1-5 + Xenophon probe), indeclinable handling, tier names locked to the API enum.
+1. P1: confirm CI green, flip the P1 status above.
 2. P2: D1 database, seed workflow, worker endpoints, docs site, deploy.
 
 ## History
@@ -22,3 +22,4 @@ Current phase: **P0 complete (pushed, CI green). Next: P1 (core port).**
 1. 2026-12-02: P0 skeleton drafted (16 files plus the 6,207-entry dict TSV). Three owner decisions locked via review: repo name `greek-api`, D1 for the forms index, v1 scope parse + lemma + version + health. Not yet pushed.
 2. 2026-12-02: Expert review incorporated: `normalized` defined precisely (NFC + lowercase + grave-to-acute), `LemmaMeta` split from `Meta` in OpenAPI, form limit lowered to 256 characters, `generatedIn` documented as wall-clock time, free-tier budget table with D1 quota headroom added to ARCHITECTURE, rate-limit enforcement clarified (edge cache + optional free WAF rule), indeclinable handling and tier-name locking added to the P1 scope.
 3. 2026-12-02: P0 pushed (commit fb2b529, 17 files, all verified identical against the commit SHA). CI run 1 red: the stemless allowlist used escape U+1F77 instead of the real character U+1F97; fixed in c7f80b3 by embedding the literal character. CI green. P0 complete.
+4. 2026-12-02: P1 ported: 4-tier engine as pure erasable TS (`src/engine`), v1 response builders (`src/api.ts`), precompute program (`src/index-gen.ts`, 6,210 lemmas / 24,607 form keys / 11,333 stems), 188 tests (ported satzanalyse regression suite + API schema gates + golden corpus v0: John 1:1-5 + Xenophon probe). Decisions D12-D15 locked (tier/score contract, honest features, dictionary data fixes, module layout). Four dictionary defects fixed by the golden corpus work (φώς POS, καλῶς, ἡμεῖς/ὑμεῖς, pronoun/relative/numeral obliques).

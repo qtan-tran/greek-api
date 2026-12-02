@@ -95,3 +95,21 @@ The engine is a port of the satzanalyse Part 2 engine (186/186 tests passing, 50
 - Tier names are locked to the API enum: tiers 1-3 report `exact`, `key0`, `key1`; tier 4 (key2 plus ending strip) reports `ending`. The TypeScript port must emit exactly these values, and the enum in `schemas/parse-response.schema.json` is the contract.
 - Indeclinable forms are a first-class case: adverbs, particles, prepositions, and interjections (including the stemless ᾗ) return a `features` object that validates against the schema, without tense or mood fields.
 - Known limits are documented in `docs/ACCURACY.md`, not hidden in code.
+
+## P1 implementation (landed)
+
+Module layout (all erasable TypeScript, zero dependencies):
+
+```text
+src/engine/fold.ts       Unicode keys: nfd, keyA, key0, key1, bk, normalizeForm
+src/engine/data.ts       editorial forms (EXACT_EXTRA), preverbs, POS classes
+src/engine/morph-data.ts exact morphology + 8 ending tables with structured features
+src/engine/engine.ts     Engine class: index build, tiered lookup, morphology hints
+src/engine/types.ts      shared types (Features, Tier, DictEntry, ...)
+src/api.ts               v1 response builders: parse, lemma, version, health
+src/index-gen.ts         CI precompute: data/*.tsv -> dist/forms-index.json
+```
+
+The precompute artifact `dist/forms-index.json` (gitignored, derived) carries three row sets for the Phase 2 D1 seed: `lemmas` (id, lemma, POS, gloss, rank), `forms` (folded key, tier, lemma id; ambiguous keys are skipped so the worker returns `ambiguous: true` for them), and `stems` (folded stem, lemma id, kind n/v/m for the ending tier). Current counts: 6,210 lemmas, 24,607 form keys, 11,333 stems.
+
+Tier reporting per `docs/DECISIONS.md` D12: keyA = `exact`, key0 = `key0`, key1 = `key1`, the bare-letters index also reports `key1`, the ending reconstruction reports `ending`. Scores: 100/80/60 for the key tiers, reconstruction coverage for `ending`.

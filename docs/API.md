@@ -49,6 +49,19 @@ GET /v1/parse?form=παιδεύεις&max=5
 
 `normalized` is the input after NFC normalization, lowercasing, and grave-to-acute accent conversion; diacritics are kept. A form pasted in NFD therefore shows its NFC form here. `meta.generatedIn` is approximate wall-clock processing time in milliseconds (`performance.now()` in the worker), not a pure CPU-time measure. If the form cannot be determined, `candidates` is `[]` and `meta.ambiguous` is `true` with a `meta.note` explaining the tier outcome. The API never invents an analysis.
 
+### Tiers and scores
+
+`tier` records how the lemma was found:
+
+| Tier | Meaning |
+|---|---|
+| `exact` | Accent-preserving folded key: a dictionary headword or editorial form (grave folds to acute) |
+| `key0` | Pitch/quantity accents folded, breathings and iota subscript kept |
+| `key1` | Breathings, iota subscript and diaeresis folded too |
+| `ending` | Ending-stripped reconstruction (augment, preverb or reduplication rebuilt) |
+
+Scores are tier-relative ranking hints, not confidence values. The key tiers use a fixed scale: `exact` = 100, `key0` = 80, `key1` = 60. The `ending` tier instead reports the reconstruction coverage: how many characters of the form the reconstruction explains (stem + ending + double credit for augment/reduplication). Do not compare scores across tiers as one absolute scale; rank candidates within a response, not between tiers.
+
 ### GET /v1/lemma/{headword}
 
 Return dictionary data for one lemma: stems, POS code, English gloss, frequency rank.

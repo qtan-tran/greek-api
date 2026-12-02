@@ -2,7 +2,7 @@
 
 Ancient Greek morphology core: a shared, reliable morphological analysis engine for Ancient Greek, delivered as a public JSON API and a client-side JavaScript bundle.
 
-**Status: Phase 0 (skeleton).** Documentation, data, schemas, and CI are in place. The engine port lands in Phase 1; the API goes live in Phase 2.
+**Status: Phase 1 (core engine ported).** The 4-tier lookup engine, the v1 response builders and the full test suite (ported satzanalyse regression tests, API schema gates, golden corpus v0) are in place. The API goes live in Phase 2.
 
 ## Why this project exists
 
@@ -19,7 +19,7 @@ GET /v1/parse?form=παιδεύεις&max=5
 ```json
 {
   "form": "παιδεύεις",
-  "normalized": "παιδευεις",
+  "normalized": "παιδεύεις",
   "candidates": [
     {
       "lemma": "παιδεύω",
@@ -28,16 +28,35 @@ GET /v1/parse?form=παιδεύεις&max=5
         "person": "2", "number": "singular", "tense": "present",
         "voice": "active", "mood": "indicative"
       },
-      "gloss": {"en": "to educate, teach"},
-      "tier": "exact",
-      "score": 12
+      "gloss": {"en": "to bring up"},
+      "tier": "ending",
+      "score": 9
     }
   ],
-  "meta": {"engine": "0.0.0", "data": "dict-1.0.0", "ambiguous": false}
+  "meta": {"engine": "0.1.0", "data": "dict-1.0.0", "ambiguous": false}
 }
 ```
 
 Full reference: `docs/API.md` and `openapi.json`.
+
+## Using the engine today (Phase 1)
+
+The core is a pure TypeScript library with zero dependencies. It runs anywhere Node 22+ (or a Worker) runs:
+
+```ts
+import { readFileSync } from 'node:fs';
+import { Engine } from './src/engine/engine.ts';
+import { parse } from './src/api.ts';
+
+const engine = new Engine(readFileSync('data/greek_core_dict.tsv', 'utf8'));
+const result = parse(engine, 'παιδεύεις');
+```
+
+The precompute program builds the deterministic forms index for the Phase 2 D1 seed (never inside a request, see `docs/DECISIONS.md` D6):
+
+```text
+node src/index-gen.ts   # writes dist/forms-index.json (gitignored)
+```
 
 ## Documentation
 
@@ -52,7 +71,7 @@ Full reference: `docs/API.md` and `openapi.json`.
 
 ## Data
 
-`data/greek_core_dict.tsv` holds 6,207 entries (lemma, stems, POS code, English gloss) compiled from the Perseus Vocabulary Tool, the DCC Greek Core List, and Middle Liddell (public domain). See `docs/COPYRIGHT.md` for sources and attribution.
+`data/greek_core_dict.tsv` holds 6,210 entries (lemma, stems, POS code, English gloss) compiled from the Perseus Vocabulary Tool, the DCC Greek Core List, and Middle Liddell (public domain). See `docs/COPYRIGHT.md` for sources and attribution.
 
 ## Development
 

@@ -15,3 +15,5 @@ jobs:
           node-version: 22
       - name: Run tests (no install required)
         run: node --test "tests/*.test.ts"
+      - name: Precompute forms index (index-gen check)
+        run: node src/index-gen.ts

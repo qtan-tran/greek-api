@@ -81,3 +81,30 @@ Status: locked.
 TypeScript (erasable-only syntax, native type stripping), Node >= 22.18 for tests and build tooling, zero runtime dependencies in the Worker. CI runs on GitHub Actions (free for public repositories); deployment via wrangler-action starts at Phase 2.
 
 Status: locked.
+
+## D12. Tier reporting and the score contract
+
+Owner review, 2026-12-02 (P1 port). The four lookup indexes map to the API tier enum as follows: `keyA` hit = `exact`, `key0` hit = `key0`, `key1` hit = `key1`, and the bare-letters index (`bk`) is reported as `key1` (same accent- and breathing-insensitive family, one step stricter). The ending-stripped reconstruction is `ending`. Candidate scores are deterministic: `exact` = 100, `key0` = 80, `key1` = 60, `ending` = the reconstruction coverage (characters of the token explained: stem + ending + double credit for augment/reduplication). Consumers must treat scores as ranking hints within a response, never as confidence percentages.
+
+Status: locked.
+
+## D13. Morphology features are honest, not complete
+
+P1 port decision, 2026-12-02. Ending-table features carry only what the ending itself guarantees. Two-way ambiguous endings omit the conflicting feature instead of guessing: 1st-declension `-ης` reports only `number: singular` (genitive feminine or nominative masculine), `-ας` reports no features (accusative plural feminine or nominative singular masculine). The morphology hint scan collects all table matches and the longest matched ending wins (the satzanalyse draft capped the scan at two matches, which let a short ending shadow a long one, e.g. λέγοντας reading as an aorist instead of the participle). Exact morphology keys are resolved accent-preserving first (keyA), then accent-folded (key0), so accent-only homonyms (article ὁ vs relative ὅ) keep distinct readings.
+
+Status: locked.
+
+## D14. Dictionary data fixes land with the engine port
+
+P1 port decision, 2026-12-02. Four data defects found by the golden corpus work are fixed in the TSV (count 6,207 to 6,210, appended at the end so existing frequency ranks do not shift):
+
+1. `φώς` POS corrected from `ADV` to `N-3m` (poetic "man"); the Attic `φῶς` (light) is claimed editorially to `φάος`.
+2. `καλῶς` (adverb "well") added; it was shadowed by the unrelated noun `κάλως` (reefing rope) at the accent-folded tier.
+3. `ἡμεῖς` / `ὑμεῖς` added (PRON-PERS); their obliques are editorial keys, so `ἡμᾶς` no longer resolves to `ἐμός`.
+4. Relative, numeral and indefinite-pronoun obliques (ὅ, ὅν, ἕν, τινά, τίνα and family) are editorial keys pointing at their dictionary lemmas, so they no longer collide with the article, the preposition ἐν, or ending-tier reconstructions like τίνω.
+
+Status: locked.
+
+## D15. Engine module layout
+
+P1 port decision, 2026-12-02. `src/engine/` is a pure library (no I/O, no globals): `fold.ts` (Unicode keys), `data.ts` (editorial forms, preverbs, POS classes), `morph-data.ts` (exact morphology + ending tables with structured features), `engine.ts` (index build, tiered lookup, morphology hints), `types.ts` (shared types). `src/api.ts` builds schema-valid v1 responses; `src/index-gen.ts` is the CI precompute program that emits `dist/forms-index.json` (gitignored, derived) for the Phase 2 D1 seed. Tests import the engine directly; no build step exists at P1.
