@@ -1,0 +1,261 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "greek-api",
+    "summary": "Ancient Greek morphology core: public JSON API",
+    "description": "Shared morphological analysis engine for Ancient Greek. Free, no authentication, no API key. The engine is also published as a client-side bundle for zero-quota consumption. See docs/API.md for the stability contract and docs/ACCURACY.md for known limits.",
+    "version": "0.1.0"
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Announced at Phase 2 launch"
+    }
+  ],
+  "paths": {
+    "/v1/parse": {
+      "get": {
+        "operationId": "parseForm",
+        "summary": "Analyze one inflected Greek form",
+        "parameters": [
+          {
+            "name": "form",
+            "in": "query",
+            "required": true,
+            "description": "One Greek word form, polytonic or monotonic, NFC or NFD. Maximum 256 characters.",
+            "schema": { "type": "string", "minLength": 1, "maxLength": 256 }
+          },
+          {
+            "name": "max",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of candidates (1-20).",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 20, "default": 5 }
+          },
+          {
+            "name": "gloss-lang",
+            "in": "query",
+            "required": false,
+            "description": "Gloss language. 'en' in v1; 'vi' arrives with Phase 4.",
+            "schema": { "type": "string", "enum": ["en"], "default": "en" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Analysis result. Empty candidates with ambiguous=true when the form cannot be determined.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ParseResponse" }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/v1/lemma/{headword}": {
+      "get": {
+        "operationId": "getLemma",
+        "summary": "Return dictionary data for one lemma",
+        "parameters": [
+          {
+            "name": "headword",
+            "in": "path",
+            "required": true,
+            "description": "Lemma (dictionary headword form).",
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lemma record.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/LemmaResponse" }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/v1/version": {
+      "get": {
+        "operationId": "getVersion",
+        "summary": "Report engine, data, and index format versions",
+        "responses": {
+          "200": {
+            "description": "Version info.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VersionResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Health check for monitoring",
+        "responses": {
+          "200": {
+            "description": "Worker and D1 healthy.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HealthResponse" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "BadRequest": {
+        "description": "Missing or invalid form parameter.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Problem" }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Unknown lemma.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Problem" }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Soft rate limit exceeded.",
+        "headers": {
+          "retry-after": {
+            "schema": { "type": "string" },
+            "description": "Seconds until retry is allowed."
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Problem" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Features": {
+        "type": "object",
+        "description": "Morphological features present for the matched POS.",
+        "properties": {
+          "person": { "type": "string", "enum": ["1", "2", "3"] },
+          "number": { "type": "string", "enum": ["singular", "dual", "plural"] },
+          "case": { "type": "string", "enum": ["nominative", "genitive", "dative", "accusative", "vocative"] },
+          "gender": { "type": "string", "enum": ["masculine", "feminine", "neuter"] },
+          "tense": { "type": "string", "enum": ["present", "imperfect", "future", "aorist", "perfect", "pluperfect"] },
+          "voice": { "type": "string", "enum": ["active", "middle", "passive", "middle/passive"] },
+          "mood": { "type": "string", "enum": ["indicative", "subjunctive", "optative", "imperative", "infinitive", "participle"] }
+        },
+        "additionalProperties": false
+      },
+      "Gloss": {
+        "type": "object",
+        "properties": {
+          "en": { "type": "string" }
+        },
+        "required": ["en"],
+        "additionalProperties": true
+      },
+      "Candidate": {
+        "type": "object",
+        "properties": {
+          "lemma": { "type": "string" },
+          "pos": { "type": "string", "description": "Perseus-style POS code, e.g. N-1m, V-1." },
+          "features": { "$ref": "#/components/schemas/Features" },
+          "gloss": { "$ref": "#/components/schemas/Gloss" },
+          "tier": { "type": "string", "enum": ["exact", "key0", "key1", "ending"] },
+          "score": { "type": "integer" }
+        },
+        "required": ["lemma", "pos", "features", "gloss", "tier", "score"],
+        "additionalProperties": false
+      },
+      "Meta": {
+        "type": "object",
+        "properties": {
+          "engine": { "type": "string" },
+          "data": { "type": "string" },
+          "ambiguous": { "type": "boolean" },
+          "note": { "type": "string", "description": "Present when ambiguous=true." },
+          "generatedIn": { "type": "number", "description": "Approximate wall-clock processing time in milliseconds (performance.now() in the worker). Not a pure CPU-time measure." }
+        },
+        "required": ["engine", "data", "ambiguous"]
+      },
+      "LemmaMeta": {
+        "type": "object",
+        "description": "Meta for lemma responses: no ambiguity flag, lemma lookups are exact.",
+        "properties": {
+          "engine": { "type": "string" },
+          "data": { "type": "string" }
+        },
+        "required": ["engine", "data"]
+      },
+      "ParseResponse": {
+        "type": "object",
+        "properties": {
+          "form": { "type": "string", "description": "The form as received." },
+          "normalized": { "type": "string", "description": "The input form after NFC normalization, lowercasing, and grave-to-acute accent conversion. Diacritics are kept." },
+          "candidates": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Candidate" },
+            "description": "Ranked candidates. Empty when the form cannot be determined."
+          },
+          "meta": { "$ref": "#/components/schemas/Meta" }
+        },
+        "required": ["form", "normalized", "candidates", "meta"]
+      },
+      "LemmaResponse": {
+        "type": "object",
+        "properties": {
+          "lemma": { "type": "string" },
+          "stems": { "type": "array", "items": { "type": "string" } },
+          "pos": { "type": "string" },
+          "gloss": { "$ref": "#/components/schemas/Gloss" },
+          "rank": { "type": "integer", "description": "Frequency rank (lower = more frequent)." },
+          "meta": { "$ref": "#/components/schemas/LemmaMeta" }
+        },
+        "required": ["lemma", "stems", "pos", "gloss", "rank", "meta"]
+      },
+      "VersionResponse": {
+        "type": "object",
+        "properties": {
+          "engine": { "type": "string" },
+          "data": { "type": "string" },
+          "indexFormat": { "type": "string" }
+        },
+        "required": ["engine", "data", "indexFormat"]
+      },
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "enum": ["ok", "degraded"] },
+          "versions": { "$ref": "#/components/schemas/VersionResponse" }
+        },
+        "required": ["status", "versions"]
+      },
+      "Problem": {
+        "type": "object",
+        "description": "JSON problem details error.",
+        "properties": {
+          "type": { "type": "string" },
+          "title": { "type": "string" },
+          "status": { "type": "integer" },
+          "detail": { "type": "string" }
+        },
+        "required": ["type", "title", "status"]
+      }
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "greek-api/parse-response.schema.json",
+  "title": "ParseResponse",
+  "type": "object",
+  "required": ["form", "normalized", "candidates", "meta"],
+  "properties": {
+    "form": { "type": "string" },
+    "normalized": { "type": "string", "description": "The input form after NFC normalization, lowercasing, and grave-to-acute accent conversion. Diacritics are kept." },
+    "candidates": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/candidate" }
+    },
+    "meta": { "$ref": "#/definitions/meta" }
+  },
+  "definitions": {
+    "candidate": {
+      "type": "object",
+      "required": ["lemma", "pos", "features", "gloss", "tier", "score"],
+      "properties": {
+        "lemma": { "type": "string" },
+        "pos": { "type": "string" },
+        "features": {
+          "type": "object",
+          "properties": {
+            "person": { "type": "string", "enum": ["1", "2", "3"] },
+            "number": { "type": "string", "enum": ["singular", "dual", "plural"] },
+            "case": { "type": "string", "enum": ["nominative", "genitive", "dative", "accusative", "vocative"] },
+            "gender": { "type": "string", "enum": ["masculine", "feminine", "neuter"] },
+            "tense": { "type": "string", "enum": ["present", "imperfect", "future", "aorist", "perfect", "pluperfect"] },
+            "voice": { "type": "string", "enum": ["active", "middle", "passive", "middle/passive"] },
+            "mood": { "type": "string", "enum": ["indicative", "subjunctive", "optative", "imperative", "infinitive", "participle"] }
+          },
+          "additionalProperties": false
+        },
+        "gloss": {
+          "type": "object",
+          "required": ["en"],
+          "properties": { "en": { "type": "string" } },
+          "additionalProperties": true
+        },
+        "tier": { "type": "string", "enum": ["exact", "key0", "key1", "ending"] },
+        "score": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "meta": {
+      "type": "object",
+      "required": ["engine", "data", "ambiguous"],
+      "properties": {
+        "engine": { "type": "string" },
+        "data": { "type": "string" },
+        "ambiguous": { "type": "boolean" },
+        "note": { "type": "string" },
+        "generatedIn": { "type": "number", "description": "Approximate wall-clock processing time in milliseconds (performance.now() in the worker). Not a pure CPU-time measure." }
+      }
+    }
+  }
+}

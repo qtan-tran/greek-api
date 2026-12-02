@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "greek-api/error.schema.json",
+  "title": "Problem",
+  "description": "JSON problem details error returned by every endpoint on failure.",
+  "type": "object",
+  "required": ["type", "title", "status"],
+  "properties": {
+    "type": { "type": "string", "description": "Identifier URI for the error class." },
+    "title": { "type": "string" },
+    "status": { "type": "integer", "enum": [400, 404, 429, 500] },
+    "detail": { "type": "string" }
+  }
+}

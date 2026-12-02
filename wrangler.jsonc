@@ -1,0 +1,22 @@
+{
+  // greek-api Worker configuration (Cloudflare free tier).
+  // Deployment starts at Phase 2. database_id is filled in once the D1
+  // database is created (`wrangler d1 create greek-api-forms`).
+  "name": "greek-api",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "greek-api-forms",
+      "database_id": "TODO_FILL_AT_PHASE_2"
+    }
+  ]
+}

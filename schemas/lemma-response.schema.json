@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "greek-api/lemma-response.schema.json",
+  "title": "LemmaResponse",
+  "type": "object",
+  "required": ["lemma", "stems", "pos", "gloss", "rank", "meta"],
+  "properties": {
+    "lemma": { "type": "string" },
+    "stems": { "type": "array", "items": { "type": "string" } },
+    "pos": { "type": "string" },
+    "gloss": {
+      "type": "object",
+      "required": ["en"],
+      "properties": { "en": { "type": "string" } },
+      "additionalProperties": true
+    },
+    "rank": { "type": "integer", "description": "Frequency rank, lower is more frequent." },
+    "meta": {
+      "type": "object",
+      "required": ["engine", "data"],
+      "properties": {
+        "engine": { "type": "string" },
+        "data": { "type": "string" }
+      }
+    }
+  }
+}
