@@ -1,12 +1,12 @@
 # Roadmap
 
-Current phase: **P0 (skeleton drafted, awaiting owner review before push).**
+Current phase: **P0 complete (pushed, CI green). Next: P1 (core port).**
 
 ## Phases
 
 | Phase | Contents | Definition of done | Status |
 |---|---|---|---|
-| P0 | Repo skeleton, docs (DECISIONS, ARCHITECTURE, API, ACCURACY, COPYRIGHT, ROADMAP), core dict TSV, JSON Schemas, OpenAPI, CI with repo-integrity tests | Owner approves skeleton, repo `qtan-tran/greek-api` created, all files pushed, CI green on GitHub | In progress (draft) |
+| P0 | Repo skeleton, docs (DECISIONS, ARCHITECTURE, API, ACCURACY, COPYRIGHT, ROADMAP), core dict TSV, JSON Schemas, OpenAPI, CI with repo-integrity tests | Owner approves skeleton, repo `qtan-tran/greek-api` created, all files pushed, CI green on GitHub | ✅ Done |
 | P1 | Port the 4-tier engine from satzanalyse Part 2 (engine/morph/dict), `index-gen` precompute program, ported test suite (186+ tests), golden corpus v0 (John 1:1-5 + Xenophon probe), indeclinable form handling (adverbs, particles, prepositions, interjections) with schema-valid features, tier names locked to the API enum (`exact`, `key0`, `key1`, `ending`) | All tests pass in CI; golden corpus gate green; every response validates against the JSON Schemas | Pending |
 | P2 | Worker (`src/worker`), D1 database + seed workflow, endpoints `/v1/*`, error model, docs site on Pages, `deploy.yml`, smoke tests, quota monitoring (Workers + D1 analytics), optional free WAF rate limiting rule | API live on workers.dev; smoke test green in CI; docs public; D1 read usage logged | Pending |
 | P3 | Consumers: satzanalyse rebuild on the client bundle, ancient-greek-toolkit API entry, portal widget pilot | One external consumer runs end-to-end on the core | Pending |
@@ -14,12 +14,11 @@ Current phase: **P0 (skeleton drafted, awaiting owner review before push).**
 
 ## Next steps
 
-1. Owner reviews the P0 skeleton (canvas).
-2. Owner creates the empty repo `qtan-tran/greek-api` (the GitHub connector cannot create repos; precedent: graecum-lexicon).
-3. Push all P0 files in one commit, verify file contents against the commit SHA, confirm CI green.
-4. Start P1: pull `assets__engine.js`, `assets__morph.js`, `assets__dict.js` from the satzanalyse topic as porting source material.
+1. P1: port the 4-tier engine from satzanalyse Part 2 (`src/engine`), build `index-gen`, port the test suite (186+ tests), golden corpus v0 (John 1:1-5 + Xenophon probe), indeclinable handling, tier names locked to the API enum.
+2. P2: D1 database, seed workflow, worker endpoints, docs site, deploy.
 
 ## History
 
 1. 2026-12-02: P0 skeleton drafted (16 files plus the 6,207-entry dict TSV). Three owner decisions locked via review: repo name `greek-api`, D1 for the forms index, v1 scope parse + lemma + version + health. Not yet pushed.
 2. 2026-12-02: Expert review incorporated: `normalized` defined precisely (NFC + lowercase + grave-to-acute), `LemmaMeta` split from `Meta` in OpenAPI, form limit lowered to 256 characters, `generatedIn` documented as wall-clock time, free-tier budget table with D1 quota headroom added to ARCHITECTURE, rate-limit enforcement clarified (edge cache + optional free WAF rule), indeclinable handling and tier-name locking added to the P1 scope.
+3. 2026-12-02: P0 pushed (commit fb2b529, 17 files, all verified identical against the commit SHA). CI run 1 red: the stemless allowlist used escape U+1F77 instead of the real character U+1F97; fixed in c7f80b3 by embedding the literal character. CI green. P0 complete.
