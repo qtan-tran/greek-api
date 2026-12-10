@@ -1,6 +1,6 @@
 # Roadmap
 
-Current phase: **P3 (client bundle drafted: `public/bundle/` generated and parity-locked, 224/224 tests locally; not yet pushed). Next: push, then the first external consumer (satzanalyse rebuild) runs end-to-end on the bundle.**
+Current phase: **P3 in progress: the client bundle is live (commit 843aceb9, CI green 224/224, served at https://greek-api.quoctanvn.workers.dev/bundle/). Next: the first external consumer (satzanalyse rebuild) runs end-to-end on the bundle.**
 
 ## Phases
 
@@ -15,7 +15,7 @@ Current phase: **P3 (client bundle drafted: `public/bundle/` generated and parit
 ## Next steps
 
 1. Log D1 read usage monthly per `docs/DEPLOY.md` (quota issue labeled `quota`).
-2. P3: push the client bundle (drafted 2026-12-10), then the first consumer (satzanalyse rebuild on the bundle).
+2. P3: the first consumer (satzanalyse rebuild on the live client bundle).
 
 ## History
 
@@ -27,4 +27,4 @@ Current phase: **P3 (client bundle drafted: `public/bundle/` generated and parit
 6. 2026-12-02: P2 drafted: pure ending.ts/morph.ts split (shared resolution code), D1-backed Worker core (two batched queries per parse), migrations + idempotent seed pipeline (index-2: 18,666 form rows, ambiguous keys stored as NULL), docs site on Worker assets, gated deploy.yml, 216 tests including a full-dictionary D1 parity sweep. Decisions D16-D18 locked.
 7. 2026-12-02: P2 pushed (commit 411d1a7, 23 files, all verified identical). CI green on the first run: 216/216 tests, including the full-dictionary D1 parity sweep (every lemma, form key and stem answers identically through the D1-backed worker core and the in-memory engine). P2 code complete; the API goes live when the owner finishes the one-time Cloudflare setup in docs/DEPLOY.md.
 8. 2026-12-10: P2 go-live. The owner completed the one-time Cloudflare setup (D1 database greek-api-forms, API token with explicit D1/Workers permissions, DEPLOY_ENABLED variable); first deploy run went red at the schema step (template token missing the D1 Edit permission, fixed with an explicit-permission custom token), then green on the retry. API live at https://greek-api.quoctanvn.workers.dev (health ok, verified: parse παιδεύεις returns παιδεύω, tier ending). Base URL updated in docs/API.md, openapi.json (root and public copy), README and the docs page.
-9. 2026-12-10: P3 bundle drafted: zero-dependency type stripper (`src/strip-types.ts`), generator (`src/bundle-gen.ts`) emitting 7 committed ES modules plus the dictionary TSV into `public/bundle/`, `public/_headers` CORS for cross-origin imports, 8 new tests (byte-lock regeneration, full-dictionary bundle parity sweep, api/schema/error parity) for 224 total. Decision D19 locked. Not yet pushed.
+9. 2026-12-10: P3 bundle drafted: zero-dependency type stripper (`src/strip-types.ts`), generator (`src/bundle-gen.ts`) emitting 7 committed ES modules plus the dictionary TSV into `public/bundle/`, `public/_headers` CORS for cross-origin imports, 8 new tests (byte-lock regeneration, full-dictionary bundle parity sweep, api/schema/error parity) for 224 total. Decision D19 locked. Pushed the same day (commit 843aceb9, 18 files: 12 new + 6 modified), verified 18/18 identical, CI green on the first run (224/224); the bundle is live at https://greek-api.quoctanvn.workers.dev/bundle/.
