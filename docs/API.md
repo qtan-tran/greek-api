@@ -1,6 +1,6 @@
 # API reference (v1)
 
-Base URL: announced at Phase 2 launch (`https://greek-api.<account>.workers.dev`). All endpoints are public: no authentication, no API key, no cost.
+Base URL: `https://greek-api.quoctanvn.workers.dev` (live since 2026-12-10, Cloudflare Workers free tier). All endpoints are public: no authentication, no API key, no cost.
 
 ## Endpoints
 
@@ -15,7 +15,7 @@ Analyze one inflected Greek form and return ranked morphological candidates.
 | `gloss-lang` | no | `en` | `en` in v1; `vi` arrives with Phase 4 |
 
 ```text
-GET /v1/parse?form=παιδεύεις&max=5
+GET https://greek-api.quoctanvn.workers.dev/v1/parse?form=παιδεύεις&max=5
 ```
 
 ```json
@@ -67,7 +67,7 @@ Scores are tier-relative ranking hints, not confidence values. The key tiers use
 Return dictionary data for one lemma: stems, POS code, English gloss, frequency rank.
 
 ```text
-GET /v1/lemma/παιδεύω
+GET https://greek-api.quoctanvn.workers.dev/v1/lemma/παιδεύω
 ```
 
 ```json

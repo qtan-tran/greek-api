@@ -8,8 +8,8 @@
   },
   "servers": [
     {
-      "url": "/",
-      "description": "Announced at Phase 2 launch"
+      "url": "https://greek-api.quoctanvn.workers.dev",
+      "description": "Live deployment (Cloudflare Workers free tier)"
     }
   ],
   "paths": {
