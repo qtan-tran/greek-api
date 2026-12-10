@@ -1,0 +1,7 @@
+# Cross-origin headers for the client bundle (D19). The engine and the
+# dictionary TSV are fetched cross-origin by browser clients, so every
+# /bundle/ response must carry CORS. Content is content-addressed by
+# the engine/data version; cache for one day.
+/bundle/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=86400

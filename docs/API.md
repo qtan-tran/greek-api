@@ -117,6 +117,22 @@ Errors use JSON problem details:
 - D1 headroom: each parse performs at most two batched indexed D1 queries (a few rows each). Even at the full 100,000 requests/day worker cap, that is at most ~300,000 row reads/day, far below the D1 free tier (5 million row reads/day). Quotas are checked at Phase 2 in the Cloudflare analytics dashboard.
 - Heavy users are expected to self-serve: the engine is also published as a client-side bundle (MIT) that runs entirely in their own page or server, consuming zero API quota.
 
+## Client bundle
+
+Server-to-server callers use `/v1/*`. Browser tools can instead run the same engine locally: the committed bundle under `/bundle/` on this deployment serves the engine as plain ES modules plus the dictionary TSV, with CORS enabled and one-day caching (`public/_headers`).
+
+```js
+const { Engine } = await import('https://greek-api.quoctanvn.workers.dev/bundle/engine/engine.js');
+const api = await import('https://greek-api.quoctanvn.workers.dev/bundle/api.js');
+
+const tsv = await (await fetch('https://greek-api.quoctanvn.workers.dev/bundle/greek-core-dict.tsv')).text();
+const engine = new Engine(tsv);            // builds the in-memory index once (~75 ms)
+
+const result = api.parse(engine, 'παιδεύεις');  // same candidates as GET /v1/parse
+```
+
+The bundle is generated from the same sources as the Worker (`src/bundle-gen.ts`), locked byte-for-byte by `tests/bundle.test.ts`, and held to the same full-dictionary parity gate, so `api.parse(engine, form)` returns exactly the fields documented above for `/v1/parse` (minus HTTP status codes; `ApiError` is thrown instead). `api.lemma`, `api.version` and `api.health` mirror their endpoints the same way. The bundle URL pattern is `<base>/bundle/...` on any deployment of this project.
+
 ## Stability contract
 
 - `/v1` is frozen: only additive changes (new optional fields) are made.

@@ -14,7 +14,7 @@
 | Index generator | `src/index-data.ts`, `src/index-gen.ts` | Node, inside CI | Reads `data/greek_core_dict.tsv`, produces the precomputed index and the D1 seed |
 | Worker | `src/worker`, `src/d1.ts`, `src/api.ts` | Cloudflare Workers | Request routing, batched indexed D1 queries, cache headers, problem-details errors |
 | Docs site | `public/` | Browser (static assets) | Landing page with a live parse demo plus the served `openapi.json` copy |
-| Client bundle | `public/` (Phase 3) | Browser (static assets) | ES module build of the engine plus index shards for client-side consumers |
+| Client bundle | `public/bundle/` | Browser (static assets) | ES module build of the engine plus the dictionary TSV; clients build the index in the browser |
 
 ## Lookup tiers (ported baseline)
 
@@ -51,7 +51,7 @@ The Worker prefetched core (`src/worker/core.ts`) answers `lookupWith()` and `re
 | Worker CPU | 10 ms/request | < 1 ms (NFC + indexed D1 reads) |
 | D1 row reads | 5,000,000/day | <= 2 queries and a few rows per parse, so at most ~300,000/day at the full request cap (~6%) |
 | D1 row writes | 100,000/day | Deploy reseed only (~36,000 rows), runs in Actions |
-| Static assets | Unmetered | Docs site + (Phase 3) bundle + index shards live here |
+| Static assets | Unmetered | Docs site + client bundle live here |
 
 Quota usage is checked monthly in the Cloudflare analytics dashboard (routine in `docs/DEPLOY.md`). The D1 read quota is never the binding constraint: the worker request cap is reached first.
 
@@ -143,3 +143,20 @@ public/openapi.json       byte-identical copy of the root spec (test-locked)
 The precompute artifact `dist/forms-index.json` (gitignored, derived, format `index-2`) carries three row sets: `lemmas` (rank, lemma, POS, gloss, stems), `forms` (folded key, tier, lemma rank or `null` for ambiguous keys), and `stems` (folded stem, lemma rank, kind n/v/m). Current counts: 6,210 lemmas, 18,666 form rows (the `key1` merge removed the old duplicate bare-letters rows), 11,333 stems. `dist/forms-seed.sql` is the idempotent reseed (DELETE, then INSERT OR REPLACE in batches of 100); git is the source of truth and D1 is derived (D6).
 
 Deploy gating (D18): `deploy.yml` runs only when the repository variable `DEPLOY_ENABLED` is `true`, so the repository works test-only until the owner completes the one-time Cloudflare setup in `docs/DEPLOY.md`. Free-tier enforcement stays outside application code: edge caching plus one optional free WAF rate-limiting rule.
+
+## P3 implementation (client bundle)
+
+The same engine ships to the browser as committed static assets (D19):
+
+```text
+src/strip-types.ts        zero-dependency erasable-TS to JS stripper
+src/bundle-gen.ts         generator: 7 ES modules + the dictionary TSV -> public/bundle/
+public/bundle/api.js      parse/lemma/version/health + ApiError, imports ./engine/engine.js
+public/bundle/engine/*.js fold, data, morph-data, ending, morph, engine (import type lines dropped)
+public/bundle/greek-core-dict.tsv  byte-identical copy of data/greek_core_dict.tsv
+public/_headers           CORS (Access-Control-Allow-Origin: *) + 1-day cache on /bundle/*
+```
+
+`tsc`/`esbuild` were rejected (they would add the first build dependency, contradicting the zero-dep policy); the sources are erasable-only by policy, so `strip-types.ts` removes annotations, modifiers, interfaces and type aliases syntactically, with string/comment awareness. The emitted modules are locked byte-for-byte by `tests/bundle.test.ts`: a stale or hand-edited bundle fails CI. The same test holds the bundle to the same parity gate as the Worker: every lemma, folded key and stem must answer identically (entry, tier, score, features) through the bundled engine and the TS engine.
+
+A browser client fetches the modules cross-origin (enabled by `public/_headers`), loads the TSV, and builds the in-memory index once (~75 ms of client-side CPU; the 10 ms Worker rule does not apply, D6). Flagship consumers (satzanalyse) run fully client-side; the JSON API stays for server-to-server callers.
