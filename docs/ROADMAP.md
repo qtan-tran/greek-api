@@ -1,6 +1,6 @@
 # Roadmap
 
-Current phase: **P3 in progress: the client bundle is live (commit 843aceb9, CI green 224/224, served at https://greek-api.quoctanvn.workers.dev/bundle/). Next: the first external consumer (satzanalyse rebuild) runs end-to-end on the bundle.**
+Current phase: **P3 complete (satzanalyse runs end-to-end on the bundle: live at https://qtan-tran.github.io/satzanalyse/, owner-verified on 2026-12-11; the first-consumer cache incident was fixed the same day by D22). Next: P4 (Vietnamese gloss layer from graecum-lexicon).**
 
 ## Phases
 
@@ -9,13 +9,13 @@ Current phase: **P3 in progress: the client bundle is live (commit 843aceb9, CI 
 | P0 | Repo skeleton, docs (DECISIONS, ARCHITECTURE, API, ACCURACY, COPYRIGHT, ROADMAP), core dict TSV, JSON Schemas, OpenAPI, CI with repo-integrity tests | Owner approves skeleton, repo `qtan-tran/greek-api` created, all files pushed, CI green on GitHub | ✅ Done |
 | P1 | Port the 4-tier engine from satzanalyse Part 2 (engine/morph/dict), `index-gen` precompute program, ported test suite (188 tests), golden corpus v0 (John 1:1-5 + Xenophon probe, 46 hand-verified forms), indeclinable form handling (adverbs, particles, prepositions, interjections) with schema-valid features, tier names locked to the API enum (`exact`, `key0`, `key1`, `ending`) | All tests pass in CI; golden corpus gate green; every response validates against the JSON Schemas | ✅ Done |
 | P2 | Worker (`src/worker`), D1 database + seed workflow, endpoints `/v1/*`, error model, docs site on Worker assets (D16), `deploy.yml`, smoke tests, quota monitoring (Workers + D1 analytics), optional free WAF rate limiting rule | API live on workers.dev; smoke test green in CI; docs public; D1 read usage logged | ✅ Done |
-| P3 | Client bundle (`public/bundle/`: stripper-generated ES modules + TSV, D19) and consumers: satzanalyse rebuild on the bundle, ancient-greek-toolkit API entry, portal widget pilot | One external consumer runs end-to-end on the core | In progress |
+| P3 | Client bundle (`public/bundle/`: stripper-generated ES modules + TSV, D19) and consumers: satzanalyse rebuild on the bundle, ancient-greek-toolkit API entry, portal widget pilot | One external consumer runs end-to-end on the core | ✅ Done |
 | P4 | Gloss layers: Vietnamese glosses from graecum-lexicon (`gloss-lang=vi`), transliteration from TRANSLIT.md, dictionary expansion | `gloss-lang=vi` returns Vietnamese glosses with full attribution | Pending |
 
 ## Next steps
 
 1. Log D1 read usage monthly per `docs/DEPLOY.md` (quota issue labeled `quota`).
-2. P3: the first consumer (satzanalyse rebuild on the live client bundle).
+2. P4: the Vietnamese gloss layer from graecum-lexicon (`gloss-lang=vi`), then the transliteration layer; dictionary expansion as data allows.
 
 ## History
 
@@ -30,3 +30,5 @@ Current phase: **P3 in progress: the client bundle is live (commit 843aceb9, CI 
 9. 2026-12-10: P3 bundle drafted: zero-dependency type stripper (`src/strip-types.ts`), generator (`src/bundle-gen.ts`) emitting 7 committed ES modules plus the dictionary TSV into `public/bundle/`, `public/_headers` CORS for cross-origin imports, 8 new tests (byte-lock regeneration, full-dictionary bundle parity sweep, api/schema/error parity) for 224 total. Decision D19 locked. Pushed the same day (commit 843aceb9, 18 files: 12 new + 6 modified), verified 18/18 identical, CI green on the first run (224/224); the bundle is live at https://greek-api.quoctanvn.workers.dev/bundle/.
 10. 2026-12-11: D1 write-quota incident and fix (D20). Three deploys on 2026-12-10 each ran the full reseed; combined DELETE + INSERT + index writes exceeded the 100,000 rows/day free limit, and Cloudflare blocked writes until the daily reset (reads and stored data were never affected; the live API stayed correct). Fix: the meta table (migrations/0002_meta.sql) records the sha256 of the applied seed, and the deploy reseeds only when that hash changes; code-only deploys write ~2 rows. All three reseeds on 2026-12-10 completed (the flip deploy ab77e8be was green; the cap was hit after its reseed), and the live API was verified intact.
 11. 2026-12-11: D21: `MorphHint` gains the matched ending (`end`) for ending-scan hints (additive; `/v1` responses unchanged), enabling the satzanalyse endings table; the Engine class surface is documented for bundle consumers in docs/API.md. Bundle regenerated (only `public/bundle/engine/morph.js` changes); 227 tests green locally before the push.
+12. 2026-12-11: First consumer e2e incident and fix (D22): satzanalyse went live on the bundle, and its endings table came up empty in the owner's browser because the pre-D21 `morph.js` (no `end` field) was still served from the browser or edge cache; `public/_headers` had set a one-day cache on stable, mutable bundle filenames. Fix: the `Cache-Control` override is dropped, so bundle responses keep the static-assets platform default (revalidate-always with ETag 304) and every consumer picks up a deploy on its next load; the bundle lock test now fails if a `Cache-Control` line returns, and docs (API, ARCHITECTURE, DECISIONS D22) state the real policy. satzanalyse's adapter comment and ARCHITECTURE corrected to match. Consumers that fetched files under the old header need one hard refresh (or an edge purge) to drop the stale copies.
+13. 2026-12-11: P3 complete. The owner verified the rebuilt satzanalyse end to end on the live bundle (status line greek-api 0.1.0 · dict-1.0.0 · 6,210 entries; John 1:1 frame with glosses, form hints and the endings table after one hard refresh, D21 + D22). The first external consumer runs entirely client-side on the core with zero Worker quota, which closes the P3 definition of done; the remaining consumer ideas (toolkit entry, portal widget) stay optional follow-ups under P4+.

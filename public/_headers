@@ -1,7 +1,10 @@
 # Cross-origin headers for the client bundle (D19). The engine and the
 # dictionary TSV are fetched cross-origin by browser clients, so every
-# /bundle/ response must carry CORS. Content is content-addressed by
-# the engine/data version; cache for one day.
+# /bundle/ response must carry CORS. Cache-Control is deliberately NOT
+# overridden here: the bundle files are mutable (regenerated per release
+# under stable names), so the assets platform default applies instead
+# (public, max-age=0, must-revalidate + content-hash ETag). Every load
+# revalidates each module with a cheap 304 and picks up the current
+# deploy immediately (D22).
 /bundle/*
   Access-Control-Allow-Origin: *
-  Cache-Control: public, max-age=86400

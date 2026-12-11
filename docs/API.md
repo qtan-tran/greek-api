@@ -119,7 +119,7 @@ Errors use JSON problem details:
 
 ## Client bundle
 
-Server-to-server callers use `/v1/*`. Browser tools can instead run the same engine locally: the committed bundle under `/bundle/` on this deployment serves the engine as plain ES modules plus the dictionary TSV, with CORS enabled and one-day caching (`public/_headers`).
+Server-to-server callers use `/v1/*`. Browser tools can instead run the same engine locally: the committed bundle under `/bundle/` on this deployment serves the engine as plain ES modules plus the dictionary TSV, with CORS enabled (`public/_headers`). Bundle responses are never cached beyond a load: they keep the static-assets platform default (`public, max-age=0, must-revalidate` with a content-hash `ETag`), so a consumer revalidates with a cheap 304 and always runs the deployed version (D22).
 
 ```js
 const { Engine } = await import('https://greek-api.quoctanvn.workers.dev/bundle/engine/engine.js');

@@ -43,6 +43,12 @@ test('bundle lock: public/_headers exists and enables CORS for /bundle/', () => 
   const h = readFileSync(join(root, 'public/_headers'), 'utf8');
   assert.match(h, /^\/bundle\/\*$/m);
   assert.match(h, /Access-Control-Allow-Origin: \*/);
+  /* The bundle files are mutable under stable names, so a long-lived
+   * cache would serve stale modules after a deploy (D22 incident:
+   * a consumer saw the pre-D21 morph.js for up to a day). The platform
+   * default (revalidate-always + ETag 304) must stay in charge. */
+  assert.ok(!/^\s*Cache-Control:/m.test(h),
+    'the bundle must revalidate on every load (D22): no Cache-Control override');
 });
 
 /* ---- bundle under test ---------------------------------------------- */

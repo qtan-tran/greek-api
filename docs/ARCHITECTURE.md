@@ -154,7 +154,7 @@ src/bundle-gen.ts         generator: 7 ES modules + the dictionary TSV -> public
 public/bundle/api.js      parse/lemma/version/health + ApiError, imports ./engine/engine.js
 public/bundle/engine/*.js fold, data, morph-data, ending, morph, engine (import type lines dropped)
 public/bundle/greek-core-dict.tsv  byte-identical copy of data/greek_core_dict.tsv
-public/_headers           CORS (Access-Control-Allow-Origin: *) + 1-day cache on /bundle/*
+public/_headers           CORS (Access-Control-Allow-Origin: *); cache left at the platform default (revalidate-always, ETag 304, D22)
 ```
 
 `tsc`/`esbuild` were rejected (they would add the first build dependency, contradicting the zero-dep policy); the sources are erasable-only by policy, so `strip-types.ts` removes annotations, modifiers, interfaces and type aliases syntactically, with string/comment awareness. The emitted modules are locked byte-for-byte by `tests/bundle.test.ts`: a stale or hand-edited bundle fails CI. The same test holds the bundle to the same parity gate as the Worker: every lemma, folded key and stem must answer identically (entry, tier, score, features) through the bundled engine and the TS engine.
