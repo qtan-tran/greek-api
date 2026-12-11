@@ -49,4 +49,9 @@ export interface MorphHint {
   note: string;
   f: Features;
   conf: 1 | 2;
+  /* the matched ending in its folded form (final ς stored as
+   * σ, as the ending tables hold it; no leading dash) when the
+   * hint came from the ending scan; '' for exact-table, invariable
+   * and iota-subscript hints (D21). */
+  end: string;
 }

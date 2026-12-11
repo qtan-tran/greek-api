@@ -28,12 +28,15 @@ for (const k of Object.keys(EXACT)) {
 
 /* Morphology hint for a token; entry = dictionary result (optional),
  * used to pick the right ending table. conf 2 = certain (exact table
- * or invariable); conf 1 = ending guess. */
+ * or invariable); conf 1 = ending guess. end carries the matched
+ * ending in its folded form (final ς is stored as σ, no dash)
+ * for ending-scan hints, and an empty string for exact-table,
+ * invariable and iota-subscript hints. */
 export function morphHint(t: string, entry: DictEntry | null): MorphHint | null {
   const ex = MDEX_A[keyA(t)] || MDEX_0[key0(t)];
-  if (ex) return { cat: ex.cat, note: ex.note, f: ex.f, conf: 2 };
+  if (ex) return { cat: ex.cat, note: ex.note, f: ex.f, conf: 2, end: '' };
   if (entry && /^(ADV|CONJ|PREP|PART|INTERJ)/.test(entry.pos)) {
-    return { cat: 'invariable', note: 'invariable form', f: {}, conf: 2 };
+    return { cat: 'invariable', note: 'invariable form', f: {}, conf: 2, end: '' };
   }
   const bare = bk(t);
   if (bare.length < 3) return null;
@@ -41,11 +44,11 @@ export function morphHint(t: string, entry: DictEntry | null): MorphHint | null 
   if (/\u0345/.test(nfd(t))) {
     if (entry && /^V-/.test(entry.pos)) {
       return { cat: 'verb', note: '2 Sg. pres. mid./pass. (contract)',
-        f: { person: '2', number: 'singular', tense: 'present', voice: 'middle/passive', mood: 'indicative' }, conf: 1 };
+        f: { person: '2', number: 'singular', tense: 'present', voice: 'middle/passive', mood: 'indicative' }, conf: 1, end: '' };
     }
     if (entry && /^(N-|ADJ|PRON|NUM)/.test(entry.pos)) {
       return { cat: 'noun', note: 'Dat. Sg. (iota subscript)',
-        f: { case: 'dative', number: 'singular' }, conf: 1 };
+        f: { case: 'dative', number: 'singular' }, conf: 1, end: '' };
     }
   }
   let lists: string[];
@@ -75,7 +78,7 @@ export function morphHint(t: string, entry: DictEntry | null): MorphHint | null 
             out.push({
               h: {
                 cat: (name === 'noun12' || name === 'noun3') ? 'noun' : 'verb',
-                note: rec.note, f: rec.f, conf: 1
+                note: rec.note, f: rec.f, conf: 1, end: rec.end
               },
               endLen: end.length
             });

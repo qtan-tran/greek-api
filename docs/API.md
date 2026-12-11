@@ -133,6 +133,8 @@ const result = api.parse(engine, 'παιδεύεις');  // same candidates as G
 
 The bundle is generated from the same sources as the Worker (`src/bundle-gen.ts`), locked byte-for-byte by `tests/bundle.test.ts`, and held to the same full-dictionary parity gate, so `api.parse(engine, form)` returns exactly the fields documented above for `/v1/parse` (minus HTTP status codes; `ApiError` is thrown instead). `api.lemma`, `api.version` and `api.health` mirror their endpoints the same way. The bundle URL pattern is `<base>/bundle/...` on any deployment of this project.
 
+The bundle also exposes the `Engine` class itself, so flagship consumers may drive `engine.lookup(form)` and `engine.morph(form, entry)` directly for the richer engine fields (tier, score, conf, note, and the matched ending `end` per D21 in `docs/DECISIONS.md`). This class surface is versioned with the engine version and is not part of the frozen `/v1` contract.
+
 ## Stability contract
 
 - `/v1` is frozen: only additive changes (new optional fields) are made.

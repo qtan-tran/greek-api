@@ -279,6 +279,18 @@ test('M12b: τῷ exact first (article)', () => {
   assert.equal(m('τῷ').hint!.note, 'Dat. Sg. m./n.');
 });
 
+/* D21 MorphHint.end: the matched ending (folded: final sigma is stored
+ * as sigma, exactly as the ending tables hold it; no dash) */
+test('D21a: ending-scan hints carry the matched ending', () => {
+  assert.equal(m('λόγου').hint!.end, 'ου');
+  assert.equal(m('λόγοις').hint!.end, 'οισ');
+});
+test('D21b: exact, invariable and iota hints carry an empty end', () => {
+  assert.equal(m('τὸν').hint!.end, '');
+  assert.equal(m('καὶ').hint!.end, '');
+  assert.equal(m('τιμᾷ').hint!.end, '');
+});
+
 /* M5 short tokens honour tier gates */
 test('M13a: ὦ entry', () => {
   const r = d('ὦ');
