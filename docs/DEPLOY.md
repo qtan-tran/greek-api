@@ -72,12 +72,33 @@ database; the seed is regenerated from `data/greek_core_dict.tsv`.
 | Worker requests | 100,000/day | Soft-capped by design (see below) |
 | Worker CPU | 10 ms/request | Far below; no index build ever runs in-request |
 | D1 rows read | 5 million/day | <= 2 queries x a few rows per parse: worst case ~300,000/day |
-| D1 rows written | 100,000/day | Only on deploy reseed (about 36,000 rows), not per request |
+| D1 rows written | 100,000/day | Deploy reseed only, and only when the dictionary changed (D20); code-only deploys write ~2 rows |
 
 Check monthly in the Cloudflare dashboard: `Workers & Pages > greek-api
 > Metrics` for requests/CPU, and `Storage & Databases > D1 >
 greek-api-forms > Metrics` for rows read. Log the numbers once per
 month in an issue labeled `quota` so drift is visible.
+
+### D1 write budget (incident 2026-12-10, D20)
+
+A full reseed writes all ~36,000 rows twice over (DELETE plus INSERT,
+plus index writes), roughly 72,000-85,000 rows. Three deploys in one
+day therefore exceeded the 100,000 rows/day free limit and Cloudflare
+blocked D1 writes until the daily reset. Reads were never affected
+(reads have their own quota) and the stored data stayed intact.
+
+The fix (D20): the deploy records the sha256 of the seed it applied in
+the D1 `meta` table (`migrations/0002_meta.sql`). A deploy whose
+generated seed is byte-identical skips the reseed and writes ~2 rows;
+only a real dictionary change pays the full reseed. Consequences:
+
+- Code-only pushes (docs, worker code, tests) are effectively free.
+- A dictionary change costs one full reseed: keep at most one
+  dictionary-change deploy per day on the free tier.
+- If a reseed is interrupted (quota, failure), the hash is not updated,
+  so the next deploy reseeds again from scratch: self-healing, no
+  partial state survives.
+
 
 ## Rate limiting (optional, free)
 

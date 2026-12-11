@@ -50,7 +50,7 @@ The Worker prefetched core (`src/worker/core.ts`) answers `lookupWith()` and `re
 | Worker requests | 100,000/day | Bound by design: flagship consumers use the bundle |
 | Worker CPU | 10 ms/request | < 1 ms (NFC + indexed D1 reads) |
 | D1 row reads | 5,000,000/day | <= 2 queries and a few rows per parse, so at most ~300,000/day at the full request cap (~6%) |
-| D1 row writes | 100,000/day | Deploy reseed only (~36,000 rows), runs in Actions |
+| D1 row writes | 100,000/day | Conditional reseed (D20): code-only deploys ~2 rows; a dictionary change rewrites all rows once (72,000-85,000 with index writes), at most one per day |
 | Static assets | Unmetered | Docs site + client bundle live here |
 
 Quota usage is checked monthly in the Cloudflare analytics dashboard (routine in `docs/DEPLOY.md`). The D1 read quota is never the binding constraint: the worker request cap is reached first.

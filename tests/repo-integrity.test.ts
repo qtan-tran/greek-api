@@ -126,6 +126,7 @@ test('repo: required files exist and are non-empty', () => {
     '.github/workflows/test.yml',
     '.github/workflows/deploy.yml',
     'migrations/0001_init.sql',
+    'migrations/0002_meta.sql',
     'public/index.html',
     'public/_headers',
     'public/bundle/api.js',
@@ -160,4 +161,19 @@ test('deploy: the workflow is gated and seeds D1 from git', () => {
   assert.ok(wf.includes('migrations/0001_init.sql'), 'schema applied before the seed');
   assert.ok(wf.includes('dist/forms-seed.sql'), 'D1 is reseeded from the generated artifact');
   assert.ok(wf.includes('wrangler@4 deploy'), 'the worker deploys with wrangler');
+});
+
+test('deploy: the reseed is conditional on the seed hash (D20)', () => {
+  const wf = readUtf8('.github/workflows/deploy.yml');
+  assert.ok(wf.includes('migrations/0002_meta.sql'),
+    'the meta table migration must be applied');
+  assert.ok(wf.includes("SELECT value FROM meta WHERE key = 'seed_hash'"),
+    'the applied-seed hash is read from the database, not from CI state');
+  assert.ok(wf.includes('SEED_HASH') && wf.includes('skipping the reseed'),
+    'an unchanged seed must skip the reseed entirely');
+  assert.ok(wf.includes("INSERT OR REPLACE INTO meta (key, value) VALUES ('seed_hash'"),
+    'a successful reseed records its hash (self-healing on interruption)');
+  const meta = readUtf8('migrations/0002_meta.sql');
+  assert.ok(meta.includes('CREATE TABLE IF NOT EXISTS meta'),
+    'the meta migration is idempotent');
 });

@@ -1,5 +1,7 @@
 # deploy.yml - gate every deploy on the full test suite, rebuild the
-# index in CI (never inside a request), reseed D1 from git, then
+# index in CI (never inside a request), reseed D1 from git only when
+# the generated seed changed (D20: a sha256 recorded in the meta table
+# keeps code-only deploys inside the D1 rows-written free tier), then
 # deploy the Worker. Guarded by the repository variable
 # DEPLOY_ENABLED=true so the repo is fully functional (tests, index
 # precompute) before the owner completes the one-time Cloudflare setup
@@ -25,13 +27,24 @@ jobs:
         run: node --test "tests/*.test.ts"
       - name: Precompute the forms index (CI, never per request)
         run: node src/index-gen.ts
-      - name: Apply the D1 schema (idempotent)
-        run: npx --yes wrangler@4 d1 execute greek-api-forms --remote --file migrations/0001_init.sql
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      - name: Reseed D1 from git (idempotent)
-        run: npx --yes wrangler@4 d1 execute greek-api-forms --remote --file dist/forms-seed.sql
+      - name: Compute the seed fingerprint (D20)
+        run: echo "SEED_HASH=$(sha256sum dist/forms-seed.sql | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - name: Apply the D1 schema and reseed only when the seed changed (D20)
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4 d1 execute greek-api-forms --remote --file migrations/0001_init.sql
+          npx --yes wrangler@4 d1 execute greek-api-forms --remote --file migrations/0002_meta.sql
+          CURRENT=$(npx --yes wrangler@4 d1 execute greek-api-forms --remote --json \
+            --command "SELECT value FROM meta WHERE key = 'seed_hash'" 2>/dev/null \
+            | jq -r '.[0].results[0].value // empty' || echo '')
+          if [ "$CURRENT" = "$SEED_HASH" ]; then
+            echo "Seed unchanged ($SEED_HASH); skipping the reseed (D20)."
+          else
+            echo "Seed changed ('$CURRENT' -> '$SEED_HASH'); reseeding D1 from git."
+            npx --yes wrangler@4 d1 execute greek-api-forms --remote --file dist/forms-seed.sql
+            npx --yes wrangler@4 d1 execute greek-api-forms --remote \
+              --command "INSERT OR REPLACE INTO meta (key, value) VALUES ('seed_hash', '$SEED_HASH')"
+          fi
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
